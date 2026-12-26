@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Acompanhamento de Emagrecimento</title>
+<style>
+  :root{
+    --fundo:#f2f7f3;
+    --cartao:#ffffff;
+    --verde:#2e8b6e;
+    --verde-escuro:#1f6a52;
+    --verde-claro:#e3f1ea;
+    --texto:#224034;
+    --texto-suave:#5c7267;
+    --borda:#d8e6dd;
+    --alerta:#b3261e;
+    --alerta-fundo:#fdecea;
+    --sombra:0 2px 10px rgba(31,106,82,.08);
+    --raio:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--fundo);color:var(--texto);
+    padding-bottom:calc(84px + env(safe-area-inset-bottom));
+  }
+  header{
+    background:linear-gradient(135deg,var(--verde) 0%,var(--verde-escuro) 100%);
+    color:#fff;padding:22px 18px 18px;
+  }
+  header h1{font-size:1.35rem;line-height:1.25;font-weight:700}
+  header p{font-size:.9rem;opacity:.92;margin-top:4px}
+  .wrap{max-width:680px;margin:0 auto;padding:14px}
+  .demo-banner{
+    display:none;background:#fff7e0;border:1px solid #ecd27a;color:#6b5510;
+    border-radius:12px;padding:10px 12px;font-size:.85rem;margin-bottom:12px;
+  }
+  .demo-banner.ativo{display:block}
+  /* Seletor de pessoa */
+  .pessoas{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .pessoa-chip{
+    flex:1 1 40%;border:2px solid var(--borda);background:var(--cartao);color:var(--texto);
+    border-radius:999px;padding:12px 10px;font-size:1rem;font-weight:600;cursor:pointer;
+    min-height:52px;transition:border-color .15s,background .15s;
+  }
+  .pessoa-chip.ativa{border-color:var(--verde);background:var(--verde-claro);color:var(--verde-escuro)}
+  .acoes-perfil{display:flex;gap:8px;margin-bottom:14px}
+  .btn{
+    border:none;border-radius:12px;padding:13px 16px;font-size:1rem;font-weight:600;
+    cursor:pointer;min-height:52px;background:var(--verde);color:#fff;width:100%;
+  }
+  .btn:active{transform:scale(.99)}
+  .btn.secundario{background:var(--cartao);color:var(--verde-escuro);border:2px solid var(--borda)}
+  .btn.perigo{background:var(--alerta)}
+  .btn.pequeno{min-height:44px;padding:9px 12px;font-size:.92rem;width:auto}
+  .acoes-perfil .btn{flex:1}
+  /* Abas */
+  nav.abas{
+    position:sticky;top:0;z-index:20;display:flex;gap:6px;
+    background:var(--fundo);padding:10px 0 8px;
+  }
+  nav.abas button{
+    flex:1;border:2px solid var(--borda);background:var(--cartao);color:var(--texto-suave);
+    border-radius:999px;padding:11px 4px;font-size:.95rem;font-weight:600;cursor:pointer;min-height:48px;
+  }
+  nav.abas button.ativa{background:var(--verde);border-color:var(--verde);color:#fff}
+  section.aba{display:none}
+  section.aba.ativa{display:block}
+  /* Cartões */
+  .cartao{
+    background:var(--cartao);border:1px solid var(--borda);border-radius:var(--raio);
+    padding:16px;margin-bottom:12px;box-shadow:var(--sombra);
+  }
+  .cartao h2{font-size:1.05rem;margin-bottom:10px;color:var(--verde-escuro)}
+  .cartao h3{font-size:.98rem;margin:14px 0 6px;color:var(--verde-escuro)}
+  .cartao p,.cartao li{font-size:.95rem;line-height:1.55;color:var(--texto)}
+  .cartao ul{padding-left:20px}
+  .grade{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .indicador{background:var(--cartao);border:1px solid var(--borda);border-radius:var(--raio);padding:14px;box-shadow:var(--sombra)}
+  .indicador .rotulo{font-size:.8rem;color:var(--texto-suave);text-transform:uppercase;letter-spacing:.04em}
+  .indicador .valor{font-size:1.5rem;font-weight:700;margin-top:4px;color:var(--verde-escuro)}
+  .indicador .detalhe{font-size:.85rem;color:var(--texto-suave);margin-top:2px}
+  .positivo{color:var(--verde)!important}
+  .dose-destaque{
+    background:var(--verde-claro);border:1px solid var(--verde);border-radius:var(--raio);
+    padding:16px;margin-bottom:12px;text-align:center;
+  }
+  .dose-destaque .quando{font-size:1.25rem;font-weight:700;color:var(--verde-escuro)}
+  .dose-destaque .detalhe{font-size:.9rem;color:var(--texto-suave);margin-top:4px}
+  .vazio{color:var(--texto-suave);font-size:.95rem;text-align:center;padding:18px 8px}
+  /* Formulários */
+  label.campo{display:block;font-size:.9rem;font-weight:600;margin:14px 0 6px;color:var(--texto)}
+  label.campo:first-child{margin-top:0}
+  input,select,textarea{
+    width:100%;border:2px solid var(--borda);border-radius:12px;padding:13px 12px;
+    font-size:1rem;font-family:inherit;background:#fff;color:var(--texto);min-height:52px;
+  }
+  textarea{min-height:76px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--verde)}
+  .duas-colunas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grupo-form{border-top:1px dashed var(--borda);margin-top:18px;padding-top:4px}
+  .grupo-form:first-of-type{border-top:none;margin-top:6px}
+  /* Histórico */
+  .registro{border-left:4px solid var(--verde);background:#fbfdfb;border:1px solid var(--borda);border-left-width:4px;border-radius:12px;padding:12px 14px;margin-bottom:10px}
+  .registro .topo{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .registro .tipo{font-weight:700;font-size:.98rem}
+  .registro .data{font-size:.85rem;color:var(--texto-suave);white-space:nowrap}
+  .registro .detalhes{font-size:.93rem;line-height:1.5;margin-top:6px;color:var(--texto)}
+  .registro .excluir{
+    background:none;border:none;color:var(--alerta);font-size:.9rem;font-weight:600;
+    cursor:pointer;padding:8px 4px;min-height:40px;
+  }
+  /* Guia */
+  .alerta-box{background:var(--alerta-fundo);border:1px solid #f0b8b3;border-radius:12px;padding:12px 14px;margin-top:10px}
+  .alerta-box p,.alerta-box li{color:#7a1a14}
+  /* Modal */
+  .modal-fundo{
+    display:none;position:fixed;inset:0;background:rgba(20,40,32,.55);z-index:50;
+    padding:16px;overflow-y:auto;
+  }
+  .modal-fundo.aberto{display:block}
+  .modal{background:#fff;border-radius:20px;max-width:560px;margin:24px auto;padding:20px}
+  .modal h2{font-size:1.15rem;color:var(--verde-escuro);margin-bottom:6px}
+  .modal .botoes{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+  /* Toast */
+  #toast{
+    position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+    background:var(--verde-escuro);color:#fff;padding:13px 20px;border-radius:999px;font-size:.95rem;font-weight:600;
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:99;box-shadow:var(--sombra);
+    max-width:92vw;text-align:center;
+  }
+  #toast.visivel{opacity:1;transform:translateX(-50%) translateY(0)}
+  .carregando{text-align:center;color:var(--texto-suave);padding:30px 10px;font-size:.95rem}
+  svg.grafico{width:100%;height:auto;display:block}
+  @media (min-width:560px){
+    header h1{font-size:1.55rem}
+    .grade{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌿 Acompanhamento de Emagrecimento</h1>
+  <p>Tratamento acompanhado de perto, semana a semana.</p>
+</header>
+
+<div class="wrap">
+  <div id="demo-banner" class="demo-banner">Modo demonstração: os dados estão salvos <strong>só neste aparelho</strong> por enquanto. Quando a nuvem for ligada, tudo passa a sincronizar entre os celulares.</div>
+
+  <div id="pessoas" class="pessoas"></div>
+  <div class="acoes-perfil">
+    <button class="btn secundario" id="btn-editar-perfil" type="button">✏️ Editar perfil</button>
+    <button class="btn secundario" id="btn-nova-pessoa" type="button">➕ Nova pessoa</button>
+  </div>
+
+  <nav class="abas" id="abas">
+    <button type="button" data-aba="hoje" class="ativa">Hoje</button>
+    <button type="button" data-aba="registrar">Registrar</button>
+    <button type="button" data-aba="historico">Histórico</button>
+    <button type="button" data-aba="guia">Guia</button>
+  </nav>
+
+  <main id="conteudo">
+    <div class="carregando" id="carregando">Carregando…</div>
+
+    <!-- HOJE -->
+    <section class="aba" id="aba-hoje">
+      <div id="hoje-dose"></div>
+      <div class="grade" id="hoje-indicadores"></div>
+      <div class="cartao" style="margin-top:12px">
+        <h2>📈 Evolução do peso</h2>
+        <div id="hoje-grafico"></div>
+      </div>
+      <div class="cartao">
+        <h2>💉 Últimas aplicações</h2>
+        <div id="hoje-doses"></div>
+      </div>
+    </section>
+
+    <!-- REGISTRAR -->
+    <section class="aba" id="aba-registrar">
+      <form id="form-registro" class="cartao">
+        <h2>📝 Registro do dia</h2>
+        <label class="campo" for="f-data">Data</label>
+        <input type="date" id="f-data" required>
+
+        <div class="grupo-form">
+          <label class="campo" for="f-peso">⚖️ Peso (kg)</label>
+          <input type="number" id="f-peso" step="0.1" min="0" inputmode="decimal" placeholder="Ex.: 92,4">
+        </div>
+
+        <div class="grupo-form">
+          <label class="campo" for="f-dosemg">💉 Aplicação da dose (mg)</label>
+          <input type="number" id="f-dosemg" step="0.1" min="0" inputmode="decimal" placeholder="Ex.: 2,5">
+          <label class="campo" for="f-local">Local da aplicação</label>
+          <select id="f-local">
+            <option value="">—</option>
+            <option value="Abdômen">Abdômen</option>
+            <option value="Coxa">Coxa</option>
+            <option value="Braço">Braço</option>
+            <option value="Outro">Outro</option>
+          </select>
+        </div>
+
+        <div class="grupo-form">
+          <h3 style="margin-top:10px">📏 Medidas (cm)</h3>
+          <div class="duas-colunas">
+            <div>
+              <label class="campo" for="f-cintura">Cintura</label>
+              <input type="number" id="f-cintura" step="0.5" min="0" inputmode="decimal">
+            </div>
+            <div>
+              <label class="campo" for="f-quadril">Quadril</label>
+              <input type="number" id="f-quadril" step="0.5" min="0" inputmode="decimal">
+            </div>
+            <div>
+              <label class="campo" for="f-braco">Braço</label>
+              <input type="number" id="f-braco" step="0.5" min="0" inputmode="decimal">
+            </div>
+            <div>
+              <label class="campo" for="f-coxa">Coxa</label>
+              <input type="number" id="f-coxa" step="0.5" min="0" inputmode="decimal">
+            </div>
+          </div>
+        </div>
+
+        <div class="grupo-form">
+          <label class="campo" for="f-efeitos">🤒 Efeitos colaterais</label>
+          <textarea id="f-efeitos" placeholder="Náusea, refluxo, prisão de ventre, nada…"></textarea>
+          <label class="campo" for="f-refeicoes">🍽️ Refeições (proteína do dia)</label>
+          <textarea id="f-refeicoes" placeholder="Ex.: almoço com frango e ovos; jantar com carne e salada…"></textarea>
+          <label class="campo" for="f-atividade">🏃 Atividade física</label>
+          <input type="text" id="f-atividade" placeholder="Ex.: musculação 40 min, caminhada 30 min…">
+          <label class="campo" for="f-exames">🧪 Exames</label>
+          <textarea id="f-exames" placeholder="Exames feitos ou resultados recebidos hoje…"></textarea>
+          <label class="campo" for="f-obs">📝 Observações</label>
+          <textarea id="f-obs" placeholder="Qualquer outra anotação do dia…"></textarea>
+        </div>
+
+        <div style="margin-top:18px">
+          <button class="btn" type="submit">Salvar registro</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- HISTÓRICO -->
+    <section class="aba" id="aba-historico">
+      <div id="historico-lista"></div>
+    </section>
+
+    <!-- GUIA -->
+    <section class="aba" id="aba-guia">
+      <div class="cartao">
+        <h2>💉 O protocolo da dose</h2>
+        <ul>
+          <li>A dose de <strong>2,5 mg é a dose de adaptação</strong>: são <strong>4 aplicações</strong>, uma por semana, sempre no mesmo dia da semana.</li>
+          <li>Depois das 4 semanas, <strong>somente o médico que prescreveu</strong> avalia se aumenta a dose (os aumentos costumam ser de 2,5 mg em 2,5 mg, até o máximo de 15 mg).</li>
+          <li><strong>Nunca mude a dose por conta própria.</strong></li>
+          <li>Faça rodízio do local da aplicação (abdômen, coxa, braço) para não irritar a pele.</li>
+        </ul>
+      </div>
+      <div class="cartao">
+        <h2>⚖️ No dia da aplicação</h2>
+        <ul>
+          <li><strong>Pese-se em jejum, antes de aplicar</strong>, sempre nas mesmas condições (mesma balança, pouca roupa) e anote aqui na aba Registrar.</li>
+          <li>Nesse dia, prefira refeições leves: a digestão fica mais lenta e comida pesada aumenta náusea e refluxo.</li>
+          <li>Evite fritura e bebida alcoólica perto do dia da aplicação.</li>
+        </ul>
+      </div>
+      <div class="cartao">
+        <h2>🍽️ Alimentação</h2>
+        <ul>
+          <li><strong>Proteína em toda refeição</strong> (ovos, frango, carne, peixe, queijo, iogurte): é ela que protege a massa muscular enquanto o peso desce.</li>
+          <li>Coma devagar e <strong>pare quando estiver satisfeito</strong> — o remédio reduz o apetite, e forçar a comida traz mal-estar.</li>
+          <li>Porções menores, mais vezes ao dia, costumam funcionar melhor que pratos grandes.</li>
+        </ul>
+      </div>
+      <div class="cartao">
+        <h2>💧 Hidratação e intestino</h2>
+        <ul>
+          <li>Beba de <strong>2 a 3 litros de água por dia</strong>, aos poucos, ao longo do dia.</li>
+          <li>Fibras todo dia (verduras, legumes, frutas, aveia) ajudam contra a prisão de ventre, efeito comum no início.</li>
+        </ul>
+      </div>
+      <div class="cartao">
+        <h2>🏃 Movimento</h2>
+        <ul>
+          <li><strong>Musculação ou exercício de força 2 a 3 vezes por semana</strong> — é o que mantém o músculo e o metabolismo enquanto o peso cai.</li>
+          <li>Caminhadas nos outros dias somam muito.</li>
+        </ul>
+      </div>
+      <div class="cartao">
+        <h2>⚠️ Sinais de alerta — procure atendimento</h2>
+        <div class="alerta-box">
+          <ul>
+            <li><strong>Dor abdominal forte e contínua</strong> (que não passa).</li>
+            <li><strong>Vômitos persistentes</strong>, sem conseguir se alimentar.</li>
+            <li><strong>Não conseguir se hidratar</strong> (não segura nem água).</li>
+            <li>Sinais de desidratação: boca muito seca, tontura, urina muito escura ou quase nenhuma.</li>
+          </ul>
+          <p style="margin-top:8px">Na dúvida, fale com o médico que acompanha o tratamento ou procure atendimento. Este guia é uma orientação geral e <strong>não substitui o acompanhamento médico</strong>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MODAL PERFIL -->
+<div class="modal-fundo" id="modal-perfil">
+  <div class="modal">
+    <h2 id="pf-titulo">Editar perfil</h2>
+    <form id="form-perfil">
+      <label class="campo" for="pf-nome">Nome</label>
+      <input type="text" id="pf-nome" required>
+      <div class="duas-colunas">
+        <div>
+          <label class="campo" for="pf-altura">Altura (cm)</label>
+          <input type="number" id="pf-altura" step="1" min="0" inputmode="numeric" placeholder="Ex.: 175">
+        </div>
+        <div>
+          <label class="campo" for="pf-inicio">Data da 1ª dose</label>
+          <input type="date" id="pf-inicio">
+        </div>
+        <div>
+          <label class="campo" for="pf-pesoinicial">Peso inicial (kg)</label>
+          <input type="number" id="pf-pesoinicial" step="0.1" min="0" inputmode="decimal">
+        </div>
+        <div>
+          <label class="campo" for="pf-pesometa">Peso meta (kg)</label>
+          <input type="number" id="pf-pesometa" step="0.1" min="0" inputmode="decimal">
+        </div>
+      </div>
+      <label class="campo" for="pf-medicamento">Medicamento</label>
+      <input type="text" id="pf-medicamento" placeholder="Ex.: Tirzepatida">
+      <div class="duas-colunas">
+        <div>
+          <label class="campo" for="pf-dosemg">Dose atual (mg)</label>
+          <input type="number" id="pf-dosemg" step="0.1" min="0" inputmode="decimal">
+        </div>
+        <div>
+          <label class="campo" for="pf-dia">Dia da aplicação</label>
+          <select id="pf-dia">
+            <option value="0">Domingo</option>
+            <option value="1">Segunda-feira</option>
+            <option value="2">Terça-feira</option>
+            <option value="3">Quarta-feira</option>
+            <option value="4">Quinta-feira</option>
+            <option value="5">Sexta-feira</option>
+            <option value="6">Sábado</option>
+          </select>
+        </div>
+      </div>
+      <div class="botoes">
+        <button class="btn" type="submit">Salvar perfil</button>
+        <button class="btn secundario" type="button" id="pf-cancelar">Cancelar</button>
+        <button class="btn perigo" type="button" id="pf-excluir" style="display:none">Excluir pessoa</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+/* ================= CONFIG ================= */
+// Cole aqui a URL /exec do Apps Script depois da implantação (ver LEIA-ME.md).
+// Enquanto estiver vazia, a página roda em MODO DEMONSTRAÇÃO (localStorage).
+const API = "";
+
+/* ================= ESTADO ================= */
+const LS_KEY = 'emagrecimento_site_v1';
+const LS_PESSOA = 'emagrecimento_site_pessoa';
+let state = { pessoas: [], registros: [] };
+let pessoaAtualId = null;
+let abaAtual = 'hoje';
+let editandoId = null; // perfil no modal: id existente ou null (nova pessoa)
+
+const $ = (id) => document.getElementById(id);
+const DIAS = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+
+function uid() { return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function numOuNull(v) {
+  if (v === '' || v === null || v === undefined) return null;
+  const n = Number(String(v).replace(',', '.'));
+  return isNaN(n) ? null : n;
+}
+function fmtNum(n, casas) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  return Number(n).toFixed(casas == null ? 1 : casas).replace('.', ',');
+}
+function parseData(iso) {
+  if (!iso) return null;
+  const p = String(iso).substring(0, 10).split('-');
+  if (p.length !== 3) return null;
+  const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  return isNaN(d) ? null : d;
+}
+function fmtData(iso) {
+  const d = parseData(iso);
+  if (!d) return '';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  return dd + '/' + mm + '/' + d.getFullYear();
+}
+function fmtDataCurta(iso) {
+  const d = parseData(iso);
+  if (!d) return '';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  return dd + '/' + mm;
+}
+function hojeISO() {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return d.getFullYear() + '-' + mm + '-' + dd;
+}
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('visivel');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('visivel'), 2600);
+}
+
+/* ================= CAMADA DE DADOS ================= */
+// No modo nuvem, cada ação devolve o estado completo (igual ao Apps Script).
+async function api(action, payload) {
+  if (!API) return demoDispatch(action, payload || {});
+  const res = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ action: action }, payload || {}))
+  });
+  const data = await res.json();
+  if (!data || !data.ok) throw new Error((data && data.error) || 'Erro ao falar com a nuvem.');
+  return data;
+}
+
+/* ----- Modo demonstração (localStorage), espelhando o Apps Script ----- */
+function demoLoad() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) { /* segue */ }
+  return null;
+}
+function demoSave(s) { localStorage.setItem(LS_KEY, JSON.stringify(s)); }
+function demoState() {
+  let s = demoLoad();
+  if (!s) { s = { pessoas: [], registros: [] }; demoSave(s); }
+  return s;
+}
+function demoSeed() {
+  const s = demoState();
+  const tem = (nome) => s.pessoas.some((p) => (p.nome || '').toLowerCase() === nome);
+  if (!tem('anderson')) {
+    s.pessoas.push({ id: 'anderson', nome: 'Anderson', altura: null, pesoInicial: null, pesoMeta: null, medicamento: 'Tirzepatida', doseMg: 2.5, diaSemanaDose: 4, dataInicio: '2026-12-24' });
+  }
+  if (!tem('nilceia')) {
+    s.pessoas.push({ id: 'nilceia', nome: 'Nilceia', altura: null, pesoInicial: null, pesoMeta: null, medicamento: 'Tirzepatida', doseMg: 2.5, diaSemanaDose: 4, dataInicio: '' });
+  }
+  const anderson = s.pessoas.find((p) => (p.nome || '').toLowerCase() === 'anderson');
+  const jaTem = s.registros.some((r) => r.pessoaId === anderson.id && r.tipo === 'dose' && r.data === '2026-12-24');
+  if (!jaTem) {
+    s.registros.push({ id: 'dose-anderson-2026-12-24', pessoaId: anderson.id, data: '2026-12-24', tipo: 'dose', pesoKg: null, doseMg: 2.5, localDose: '', medidas: null, efeitos: '', refeicoes: '', atividade: '', exames: '', obs: '1ª aplicação' });
+  }
+  demoSave(s);
+  return { ok: true, pessoas: s.pessoas, registros: s.registros };
+}
+function demoDispatch(action, payload) {
+  const s = demoState();
+  const out = () => ({ ok: true, pessoas: s.pessoas, registros: s.registros });
+  if (action === 'getstate') return out();
+  if (action === 'seedinitial') return demoSeed();
+  if (action === 'saveperson') {
+    const p = Object.assign({}, payload.person);
+    if (!p.id) p.id = uid();
+    const i = s.pessoas.findIndex((x) => x.id === p.id);
+    if (i >= 0) s.pessoas[i] = p; else s.pessoas.push(p);
+    demoSave(s); return out();
+  }
+  if (action === 'addlog') {
+    const l = Object.assign({}, payload.log);
+    if (!l.id) l.id = uid();
+    const i = s.registros.findIndex((x) => x.id === l.id);
+    if (i >= 0) s.registros[i] = l; else s.registros.push(l);
+    demoSave(s); return out();
+  }
+  if (action === 'deletelog') {
+    s.registros = s.registros.filter((x) => x.id !== payload.id);
+    demoSave(s); return out();
+  }
+  if (action === 'deleteperson') {
+    s.pessoas = s.pessoas.filter((x) => x.id !== payload.id);
+    s.registros = s.registros.filter((x) => x.pessoaId !== payload.id);
+    demoSave(s); return out();
+  }
+  throw new Error('Ação desconhecida: ' + action);
+}
+
+/* ================= CÁLCULOS ================= */
+function pessoaAtual() { return state.pessoas.find((p) => p.id === pessoaAtualId) || state.pessoas[0] || null; }
+function registrosDaPessoa(pid) { return state.registros.filter((r) => r.pessoaId === pid); }
+function pesosDaPessoa(pid) {
+  const lista = registrosDaPessoa(pid)
+    .filter((r) => r.pesoKg !== null && r.pesoKg !== undefined && r.pesoKg !== '')
+    .map((r) => ({ data: r.data, peso: Number(r.pesoKg) }))
+    .filter((x) => x.data && !isNaN(x.peso))
+    .sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
+  return lista;
+}
+function pesoAtualDe(p) {
+  const pesos = pesosDaPessoa(p.id);
+  if (pesos.length) return pesos[pesos.length - 1].peso;
+  return (p.pesoInicial !== null && p.pesoInicial !== undefined) ? Number(p.pesoInicial) : null;
+}
+function proximaDose(p) {
+  if (p.diaSemanaDose === null || p.diaSemanaDose === undefined || p.diaSemanaDose === '') return null;
+  const alvo = Number(p.diaSemanaDose);
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  while (d.getDay() !== alvo) d.setDate(d.getDate() + 1);
+  return d;
+}
+function isoDe(d) {
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return d.getFullYear() + '-' + mm + '-' + dd;
+}
+function numeroAplicacao(p, dataDose) {
+  const ini = parseData(p.dataInicio);
+  if (!ini || !dataDose) return null;
+  const semanas = Math.round((dataDose - ini) / (7 * 86400000));
+  return semanas >= 0 ? semanas + 1 : null;
+}
+
+/* ================= RENDER ================= */
+function renderPessoas() {
+  const box = $('pessoas');
+  if (!state.pessoas.length) {
+    box.innerHTML = '<div class="vazio">Nenhuma pessoa cadastrada. Toque em "Nova pessoa" para começar.</div>';
+    return;
+  }
+  box.innerHTML = state.pessoas.map((p) =>
+    '<button type="button" class="pessoa-chip' + (p.id === pessoaAtualId ? ' ativa' : '') + '" data-pessoa="' + esc(p.id) + '">' + esc(p.nome) + '</button>'
+  ).join('');
+  box.querySelectorAll('[data-pessoa]').forEach((b) => {
+    b.addEventListener('click', () => {
+      pessoaAtualId = b.getAttribute('data-pessoa');
+      try { localStorage.setItem(LS_PESSOA, pessoaAtualId); } catch (e) {}
+      renderTudo();
+    });
+  });
+}
+
+function graficoPesoSVG(p) {
+  const pontos = pesosDaPessoa(p.id).slice();
+  if (p.pesoInicial !== null && p.pesoInicial !== undefined && p.dataInicio) {
+    if (!pontos.some((x) => x.data === p.dataInicio)) {
+      pontos.unshift({ data: p.dataInicio, peso: Number(p.pesoInicial) });
+      pontos.sort((a, b) => (a.data < b.data ? -1 : 1));
+    }
+  }
+  if (!pontos.length) return '<div class="vazio">Nenhum peso registrado ainda.<br>Registre o peso na aba <strong>Registrar</strong> para ver a evolução.</div>';
+  if (pontos.length === 1) {
+    return '<div class="vazio">Peso registrado: <strong>' + fmtNum(pontos[0].peso) + ' kg</strong> em ' + fmtData(pontos[0].data) + '.<br>Com mais registros, o gráfico de evolução aparece aqui.</div>';
+  }
+  const W = 340, H = 190, PL = 38, PR = 12, PT = 16, PB = 28;
+  let min = Math.min.apply(null, pontos.map((x) => x.peso));
+  let max = Math.max.apply(null, pontos.map((x) => x.peso));
+  if (p.pesoMeta !== null && p.pesoMeta !== undefined) { min = Math.min(min, Number(p.pesoMeta)); max = Math.max(max, Number(p.pesoMeta)); }
+  const folga = Math.max(1, (max - min) * 0.15);
+  min -= folga; max += folga;
+  const X = (i) => PL + (W - PL - PR) * (pontos.length === 1 ? 0.5 : i / (pontos.length - 1));
+  const Y = (v) => PT + (H - PT - PB) * (1 - (v - min) / (max - min));
+  let svg = '<svg class="grafico" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Gráfico de evolução do peso">';
+  // grade horizontal (min / meio / max)
+  [min, (min + max) / 2, max].forEach((v) => {
+    svg += '<line x1="' + PL + '" y1="' + Y(v) + '" x2="' + (W - PR) + '" y2="' + Y(v) + '" stroke="#d8e6dd" stroke-width="1"/>';
+    svg += '<text x="' + (PL - 5) + '" y="' + (Y(v) + 4) + '" font-size="10" fill="#5c7267" text-anchor="end">' + fmtNum(v, 0) + '</text>';
+  });
+  // linha da meta
+  if (p.pesoMeta !== null && p.pesoMeta !== undefined) {
+    const ym = Y(Number(p.pesoMeta));
+    svg += '<line x1="' + PL + '" y1="' + ym + '" x2="' + (W - PR) + '" y2="' + ym + '" stroke="#e0a100" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    svg += '<text x="' + (W - PR) + '" y="' + (ym - 5) + '" font-size="10" fill="#a87b00" text-anchor="end">meta ' + fmtNum(p.pesoMeta, 0) + ' kg</text>';
+  }
+  // linha do peso
+  const coords = pontos.map((pt, i) => X(i).toFixed(1) + ',' + Y(pt.peso).toFixed(1)).join(' ');
+  svg += '<polyline points="' + coords + '" fill="none" stroke="#2e8b6e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+  pontos.forEach((pt, i) => {
+    svg += '<circle cx="' + X(i) + '" cy="' + Y(pt.peso) + '" r="3.6" fill="#2e8b6e" stroke="#fff" stroke-width="1.5"><title>' + fmtData(pt.data) + ': ' + fmtNum(pt.peso) + ' kg</title></circle>';
+  });
+  const primeiro = pontos[0], ultimo = pontos[pontos.length - 1];
+  svg += '<text x="' + X(0) + '" y="' + (H - 8) + '" font-size="10" fill="#5c7267" text-anchor="middle">' + fmtDataCurta(primeiro.data) + '</text>';
+  svg += '<text x="' + X(pontos.length - 1) + '" y="' + (H - 8) + '" font-size="10" fill="#5c7267" text-anchor="middle">' + fmtDataCurta(ultimo.data) + '</text>';
+  svg += '<text x="' + X(pontos.length - 1) + '" y="' + (Y(ultimo.peso) - 9) + '" font-size="11" font-weight="700" fill="#1f6a52" text-anchor="end">' + fmtNum(ultimo.peso) + ' kg</text>';
+  svg += '</svg>';
+  return svg;
+}
+
+function renderHoje() {
+  const p = pessoaAtual();
+  const doseBox = $('hoje-dose'), ind = $('hoje-indicadores'), graf = $('hoje-grafico'), doses = $('hoje-doses');
+  if (!p) {
+    doseBox.innerHTML = ''; ind.innerHTML = ''; graf.innerHTML = '<div class="vazio">Cadastre uma pessoa para começar.</div>'; doses.innerHTML = '';
+    return;
+  }
+  // Próxima dose
+  const prox = proximaDose(p);
+  if (prox) {
+    const nApp = numeroAplicacao(p, prox);
+    const ehHoje = isoDe(prox) === hojeISO();
+    doseBox.innerHTML = '<div class="dose-destaque">' +
+      '<div class="rotulo" style="font-size:.8rem;color:var(--texto-suave);text-transform:uppercase;letter-spacing:.04em">Próxima aplicação</div>' +
+      '<div class="quando">' + (ehHoje ? 'É hoje! ' : '') + DIAS[prox.getDay()] + ', ' + fmtData(isoDe(prox)) + '</div>' +
+      '<div class="detalhe">' + esc(p.medicamento || 'Medicamento') + ' ' + fmtNum(p.doseMg) + ' mg' +
+      (nApp ? ' · ' + nApp + 'ª aplicação do tratamento' : '') + '</div></div>';
+  } else {
+    doseBox.innerHTML = '<div class="dose-destaque"><div class="quando">Dia da aplicação não definido</div><div class="detalhe">Edite o perfil para escolher o dia da semana da aplicação.</div></div>';
+  }
+  // Indicadores
+  const atual = pesoAtualDe(p);
+  const inicial = (p.pesoInicial !== null && p.pesoInicial !== undefined) ? Number(p.pesoInicial) : null;
+  const variacao = (atual !== null && inicial !== null) ? atual - inicial : null;
+  let imc = null;
+  if (atual !== null && p.altura) { const m = Number(p.altura) / 100; if (m > 0) imc = atual / (m * m); }
+  let metaHtml = '<div class="valor">—</div><div class="detalhe">Defina a meta no perfil</div>';
+  if (p.pesoMeta !== null && p.pesoMeta !== undefined) {
+    if (atual !== null) {
+      const falta = atual - Number(p.pesoMeta);
+      if (falta <= 0) metaHtml = '<div class="valor positivo">🎉 Meta atingida!</div><div class="detalhe">Meta: ' + fmtNum(p.pesoMeta) + ' kg</div>';
+      else metaHtml = '<div class="valor">' + fmtNum(falta) + ' kg</div><div class="detalhe">para a meta de ' + fmtNum(p.pesoMeta) + ' kg</div>';
+    } else {
+      metaHtml = '<div class="valor">' + fmtNum(p.pesoMeta) + ' kg</div><div class="detalhe">Meta definida</div>';
+    }
+  }
+  ind.innerHTML =
+    '<div class="indicador"><div class="rotulo">Peso atual</div><div class="valor">' + (atual !== null ? fmtNum(atual) + ' kg' : '—') + '</div><div class="detalhe">' + (inicial !== null ? 'Início: ' + fmtNum(inicial) + ' kg' : 'Sem peso inicial') + '</div></div>' +
+    '<div class="indicador"><div class="rotulo">Variação</div><div class="valor' + (variacao !== null && variacao < 0 ? ' positivo' : '') + '">' + (variacao !== null ? (variacao > 0 ? '+' : '') + fmtNum(variacao) + ' kg' : '—') + '</div><div class="detalhe">desde o início</div></div>' +
+    '<div class="indicador"><div class="rotulo">IMC</div><div class="valor">' + (imc !== null ? fmtNum(imc) : '—') + '</div><div class="detalhe">' + (p.altura ? 'Altura: ' + esc(p.altura) + ' cm' : 'Defina a altura no perfil') + '</div></div>' +
+    '<div class="indicador"><div class="rotulo">Meta</div>' + metaHtml + '</div>';
+  // Gráfico
+  graf.innerHTML = graficoPesoSVG(p);
+  // Últimas doses
+  const ultimas = registrosDaPessoa(p.id)
+    .filter((r) => r.tipo === 'dose')
+    .sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0))
+    .slice(0, 5);
+  if (!ultimas.length) {
+    doses.innerHTML = '<div class="vazio">Nenhuma aplicação registrada ainda.</div>';
+  } else {
+    doses.innerHTML = ultimas.map((r) =>
+      '<p style="padding:6px 0;border-bottom:1px dashed var(--borda)">💉 <strong>' + fmtData(r.data) + '</strong> — ' + fmtNum(r.doseMg) + ' mg' +
+      (r.localDose ? ' · ' + esc(r.localDose) : '') + (r.obs ? ' · ' + esc(r.obs) : '') + '</p>'
+    ).join('');
+  }
+}
+
+const TIPO_ROTULO = {
+  peso: '⚖️ Peso', dose: '💉 Aplicação', medidas: '📏 Medidas', efeitos: '🤒 Efeitos colaterais',
+  refeicao: '🍽️ Refeições', atividade: '🏃 Atividade física', exame: '🧪 Exames', obs: '📝 Observação'
+};
+function detalhesRegistro(r) {
+  const partes = [];
+  if (r.tipo === 'peso' && r.pesoKg !== null && r.pesoKg !== undefined) partes.push('<strong>' + fmtNum(r.pesoKg) + ' kg</strong>');
+  if (r.tipo === 'dose') {
+    partes.push('<strong>' + fmtNum(r.doseMg) + ' mg</strong>');
+    if (r.localDose) partes.push('Local: ' + esc(r.localDose));
+  }
+  if (r.tipo === 'medidas' && r.medidas) {
+    const m = (typeof r.medidas === 'object') ? r.medidas : null;
+    if (m) {
+      const itens = [];
+      if (m.cintura) itens.push('Cintura ' + fmtNum(m.cintura) + ' cm');
+      if (m.quadril) itens.push('Quadril ' + fmtNum(m.quadril) + ' cm');
+      if (m.braco) itens.push('Braço ' + fmtNum(m.braco) + ' cm');
+      if (m.coxa) itens.push('Coxa ' + fmtNum(m.coxa) + ' cm');
+      if (itens.length) partes.push(itens.join(' · '));
+    } else partes.push(esc(r.medidas));
+  }
+  if (r.efeitos) partes.push(esc(r.efeitos));
+  if (r.refeicoes) partes.push(esc(r.refeicoes));
+  if (r.atividade) partes.push(esc(r.atividade));
+  if (r.exames) partes.push(esc(r.exames));
+  if (r.obs) partes.push(esc(r.obs));
+  return partes.join('<br>');
+}
+function renderHistorico() {
+  const p = pessoaAtual();
+  const box = $('historico-lista');
+  if (!p) { box.innerHTML = '<div class="vazio">Cadastre uma pessoa para começar.</div>'; return; }
+  const lista = registrosDaPessoa(p.id).slice().reverse()
+    .sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0));
+  if (!lista.length) { box.innerHTML = '<div class="vazio">Nenhum registro de ' + esc(p.nome) + ' ainda.<br>Use a aba <strong>Registrar</strong> para lançar o primeiro.</div>'; return; }
+  box.innerHTML = lista.map((r) =>
+    '<div class="registro"><div class="topo"><div><span class="tipo">' + esc(TIPO_ROTULO[r.tipo] || '📝 Registro') + '</span><br><span class="data">' + fmtData(r.data) + '</span></div>' +
+    '<button type="button" class="excluir" data-excluir="' + esc(r.id) + '">🗑️ Excluir</button></div>' +
+    '<div class="detalhes">' + detalhesRegistro(r) + '</div></div>'
+  ).join('');
+  box.querySelectorAll('[data-excluir]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      if (!confirm('Excluir este registro?')) return;
+      try {
+        state = await api('deletelog', { id: b.getAttribute('data-excluir') });
+        toast('Registro excluído.');
+        renderTudo();
+      } catch (e) { alert('Erro ao excluir: ' + e.message); }
+    });
+  });
+}
+
+function renderTudo() {
+  const p = pessoaAtual();
+  if (p) pessoaAtualId = p.id;
+  renderPessoas();
+  renderHoje();
+  renderHistorico();
+}
+
+/* ================= ABAS ================= */
+function trocarAba(nome) {
+  abaAtual = nome;
+  document.querySelectorAll('nav.abas button').forEach((b) => b.classList.toggle('ativa', b.getAttribute('data-aba') === nome));
+  document.querySelectorAll('section.aba').forEach((s) => s.classList.toggle('ativa', s.id === 'aba-' + nome));
+}
+document.querySelectorAll('nav.abas button').forEach((b) => {
+  b.addEventListener('click', () => trocarAba(b.getAttribute('data-aba')));
+});
+
+/* ================= REGISTRAR ================= */
+$('form-registro').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const p = pessoaAtual();
+  if (!p) { alert('Cadastre uma pessoa primeiro.'); return; }
+  const data = $('f-data').value || hojeISO();
+  const entradas = [];
+  const base = { pessoaId: p.id, data: data, pesoKg: null, doseMg: null, localDose: '', medidas: null, efeitos: '', refeicoes: '', atividade: '', exames: '', obs: '' };
+  const obs = $('f-obs').value.trim();
+
+  const peso = numOuNull($('f-peso').value);
+  if (peso !== null) entradas.push(Object.assign({}, base, { id: uid(), tipo: 'peso', pesoKg: peso }));
+
+  const doseMg = numOuNull($('f-dosemg').value);
+  if (doseMg !== null) entradas.push(Object.assign({}, base, { id: uid(), tipo: 'dose', doseMg: doseMg, localDose: $('f-local').value }));
+
+  const medidas = { cintura: numOuNull($('f-cintura').value), quadril: numOuNull($('f-quadril').value), braco: numOuNull($('f-braco').value), coxa: numOuNull($('f-coxa').value) };
+  if (Object.keys(medidas).some((k) => medidas[k] !== null)) {
+    Object.keys(medidas).forEach((k) => { if (medidas[k] === null) delete medidas[k]; });
+    entradas.push(Object.assign({}, base, { id: uid(), tipo: 'medidas', medidas: medidas }));
+  }
+  const efeitos = $('f-efeitos').value.trim();
+  if (efeitos) entradas.push(Object.assign({}, base, { id: uid(), tipo: 'efeitos', efeitos: efeitos }));
+  const refeicoes = $('f-refeicoes').value.trim();
+  if (refeicoes) entradas.push(Object.assign({}, base, { id: uid(), tipo: 'refeicao', refeicoes: refeicoes }));
+  const atividade = $('f-atividade').value.trim();
+  if (atividade) entradas.push(Object.assign({}, base, { id: uid(), tipo: 'atividade', atividade: atividade }));
+  const exames = $('f-exames').value.trim();
+  if (exames) entradas.push(Object.assign({}, base, { id: uid(), tipo: 'exame', exames: exames }));
+
+  if (!entradas.length && !obs) { alert('Preencha pelo menos um campo para salvar.'); return; }
+  if (!entradas.length && obs) entradas.push(Object.assign({}, base, { id: uid(), tipo: 'obs' }));
+  if (obs) entradas[0].obs = obs;
+
+  try {
+    for (const l of entradas) { state = await api('addlog', { log: l }); }
+    ev.target.reset();
+    $('f-data').value = hojeISO();
+    toast('Registro salvo! ✅');
+    renderTudo();
+    trocarAba('historico');
+  } catch (e) { alert('Erro ao salvar: ' + e.message); }
+});
+
+/* ================= PERFIL ================= */
+function abrirPerfil(p) {
+  editandoId = p ? p.id : null;
+  $('pf-titulo').textContent = p ? 'Editar perfil — ' + p.nome : 'Nova pessoa';
+  $('pf-nome').value = p ? (p.nome || '') : '';
+  $('pf-altura').value = p && p.altura !== null && p.altura !== undefined ? p.altura : '';
+  $('pf-pesoinicial').value = p && p.pesoInicial !== null && p.pesoInicial !== undefined ? p.pesoInicial : '';
+  $('pf-pesometa').value = p && p.pesoMeta !== null && p.pesoMeta !== undefined ? p.pesoMeta : '';
+  $('pf-medicamento').value = p ? (p.medicamento || '') : 'Tirzepatida';
+  $('pf-dosemg').value = p && p.doseMg !== null && p.doseMg !== undefined ? p.doseMg : 2.5;
+  $('pf-dia').value = p && p.diaSemanaDose !== null && p.diaSemanaDose !== undefined ? String(p.diaSemanaDose) : '4';
+  $('pf-inicio').value = p ? (p.dataInicio || '') : '';
+  $('pf-excluir').style.display = p ? 'block' : 'none';
+  $('modal-perfil').classList.add('aberto');
+}
+function fecharPerfil() { $('modal-perfil').classList.remove('aberto'); }
+$('btn-editar-perfil').addEventListener('click', () => { const p = pessoaAtual(); if (p) abrirPerfil(p); else abrirPerfil(null); });
+$('btn-nova-pessoa').addEventListener('click', () => abrirPerfil(null));
+$('pf-cancelar').addEventListener('click', fecharPerfil);
+$('modal-perfil').addEventListener('click', (ev) => { if (ev.target === $('modal-perfil')) fecharPerfil(); });
+$('form-perfil').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const person = {
+    id: editandoId || uid(),
+    nome: $('pf-nome').value.trim(),
+    altura: numOuNull($('pf-altura').value),
+    pesoInicial: numOuNull($('pf-pesoinicial').value),
+    pesoMeta: numOuNull($('pf-pesometa').value),
+    medicamento: $('pf-medicamento').value.trim(),
+    doseMg: numOuNull($('pf-dosemg').value),
+    diaSemanaDose: Number($('pf-dia').value),
+    dataInicio: $('pf-inicio').value || ''
+  };
+  if (!person.nome) { alert('Informe o nome.'); return; }
+  try {
+    state = await api('saveperson', { person: person });
+    pessoaAtualId = person.id;
+    try { localStorage.setItem(LS_PESSOA, pessoaAtualId); } catch (e) {}
+    fecharPerfil();
+    toast('Perfil salvo! ✅');
+    renderTudo();
+  } catch (e) { alert('Erro ao salvar o perfil: ' + e.message); }
+});
+$('pf-excluir').addEventListener('click', async () => {
+  if (!editandoId) return;
+  if (!confirm('Excluir esta pessoa e TODOS os registros dela? Isso não tem volta.')) return;
+  try {
+    state = await api('deleteperson', { id: editandoId });
+    pessoaAtualId = state.pessoas.length ? state.pessoas[0].id : null;
+    fecharPerfil();
+    toast('Pessoa excluída.');
+    renderTudo();
+  } catch (e) { alert('Erro ao excluir: ' + e.message); }
+});
+
+/* ================= INÍCIO ================= */
+(async function init() {
+  if (!API) $('demo-banner').classList.add('ativo');
+  $('f-data').value = hojeISO();
+  try {
+    state = await api('getstate');
+    if (!state.pessoas || !state.pessoas.length) {
+      state = await api('seedinitial');
+    }
+  } catch (e) {
+    $('carregando').textContent = 'Não foi possível carregar os dados: ' + e.message;
+    return;
+  }
+  let salva = null;
+  try { salva = localStorage.getItem(LS_PESSOA); } catch (e) {}
+  if (salva && state.pessoas.some((p) => p.id === salva)) pessoaAtualId = salva;
+  else if (state.pessoas.length) pessoaAtualId = state.pessoas[0].id;
+  $('carregando').style.display = 'none';
+  trocarAba('hoje');
+  document.querySelectorAll('section.aba').forEach((s) => { if (s.id === 'aba-hoje') s.classList.add('ativa'); });
+  renderTudo();
+})();
+</script>
+</body>
+</html>
