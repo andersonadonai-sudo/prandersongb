@@ -72,6 +72,11 @@ header img.logo{width:110px;height:auto;display:block;margin:0 auto 4px}
   .hist .h-acoes{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
   .hist .h-acoes button{flex:1;padding:9px 4px;font-size:12.5px;font-weight:700;border-radius:8px;border:1px solid #2c4a6b;background:#14273f;color:#c7d5e4;cursor:pointer;min-width:60px}
   @media print { body.so-rel header, body.so-rel .tabs, body.so-rel #telaSim, body.so-rel #telaProp, body.so-rel footer, body.so-rel #filtrosCard { display:none !important; } body.so-rel .card { background:#ffffff !important; color:#14273f !important; border-color:#cccccc !important; } body.so-rel .hist .h-info { color:#555555 !important; } body.so-rel .hist .h-valor { color:#14273f !important; } body.so-rel .linha { border-bottom-color:#dddddd !important; } }
+.funil-row{margin:8px 0}
+  .funil-row .f-top{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:3px}
+  .funil-bar{height:16px;border-radius:6px;min-width:6px}
+  .fb-total{background:#2c4a6b}.fb-novo{background:#8a6d1d}.fb-neg{background:#1d5f7a}.fb-ganho{background:#1d7a3a}.fb-perdido{background:#7a1d1d}
+  .badge.bn{background:#1d5f7a;color:#d3f2ff}
 </style>
 </head>
 <body>
@@ -250,7 +255,7 @@ header img.logo{width:110px;height:auto;display:block;margin:0 auto 4px}
       <div class="row">
         <div><label>Status</label>
           <select id="fStatus" onchange="renderHist()">
-            <option value="">Todos</option><option value="aberto">Em aberto</option><option value="ganho">Ganho (fechado)</option><option value="perdido">Perdido</option>
+            <option value="">Todos</option><option value="aberto">Em aberto</option><option value="negociacao">Em negociação</option><option value="ganho">Ganho (fechado)</option><option value="perdido">Perdido</option>
           </select></div>
         <div><label>Potência da usina</label>
           <select id="fPot" onchange="renderHist()">
@@ -263,9 +268,18 @@ header img.logo{width:110px;height:auto;display:block;margin:0 auto 4px}
       </div>
     </div>
 
+    <div class="card" id="funilCard">
+      <h2>Funil de vendas (do período filtrado)</h2>
+      <div class="funil-row"><div class="f-top"><span>Orçamentos feitos</span><span id="fnTotal">—</span></div><div class="funil-bar fb-total" id="fbTotal" style="width:100%"></div></div>
+      <div class="funil-row"><div class="f-top"><span>Em negociação</span><span id="fnNeg">—</span></div><div class="funil-bar fb-neg" id="fbNeg" style="width:0%"></div></div>
+      <div class="funil-row"><div class="f-top"><span>Fechados (ganhos)</span><span id="fnGanho">—</span></div><div class="funil-bar fb-ganho" id="fbGanho" style="width:0%"></div></div>
+      <div class="funil-row"><div class="f-top"><span>Perdidos</span><span id="fnPerd">—</span></div><div class="funil-bar fb-perdido" id="fbPerd" style="width:0%"></div></div>
+    </div>
+
     <div class="card resumo" id="relCard">
       <h2>Relatório (do filtro atual)</h2>
       <div class="linha"><span>Orçamentos</span><span id="relQtd">—</span></div>
+      <div class="linha"><span>Em negociação</span><span id="relNegoc">—</span></div>
       <div class="linha"><span>Negócios ganhos (usinas fechadas)</span><span id="relGanhos">—</span></div>
       <div class="linha"><span>Potência total</span><span id="relPot">—</span></div>
       <div class="linha"><span>Placas total</span><span id="relPlacas">—</span></div>
@@ -425,7 +439,7 @@ function salvarOrcamento(){
   var l = lerHist(); l.unshift(rec); gravarHist(l);
   ['btnSalvar1','btnSalvar2'].forEach(function(id){ var b = document.getElementById(id); if (b){ var t = b.textContent; b.textContent = 'Salvo no histórico ✓'; setTimeout(function(){ b.textContent = t; }, 1800); } });
 }
-function filtrarHist(){
+function filtrarHist(ignorarStatus){
   var busca = (document.getElementById('fBusca').value || '').toLowerCase();
   var st = document.getElementById('fStatus').value;
   var pot = document.getElementById('fPot').value;
@@ -433,7 +447,7 @@ function filtrarHist(){
   var ano = document.getElementById('fAno').value;
   return lerHist().filter(function(r){
     if (busca && r.nome.toLowerCase().indexOf(busca) < 0) return false;
-    if (st && r.status !== st) return false;
+    if (!ignorarStatus && st && r.status !== st) return false;
     if (pot){ var p = pot.split('-'); if (r.potInst < parseFloat(p[0]) || r.potInst >= parseFloat(p[1])) return false; }
     var d = new Date(r.ts);
     if (mes !== '' && d.getMonth() !== parseInt(mes, 10)) return false;
@@ -454,9 +468,23 @@ function povoarFiltros(){
 }
 function renderHist(){
   povoarFiltros();
-  var l = filtrarHist();
+  var l = filtrarHist(false);
+  var lf = filtrarHist(true);
   var ganhos = l.filter(function(r){ return r.status === 'ganho'; });
+  var negoc = l.filter(function(r){ return r.status === 'negociacao'; });
+  var somaF = function(arr, f){ return arr.reduce(function(s, r){ return s + f(r); }, 0); };
+  var porStatus = function(stt){ return lf.filter(function(r){ return r.status === stt; }); };
+  var base = lf.length || 1;
+  document.getElementById('fnTotal').textContent = lf.length + ' · ' + fmt(somaF(lf, function(r){ return r.total; }));
+  document.getElementById('fnNeg').textContent = porStatus('negociacao').length + ' · ' + fmt(somaF(porStatus('negociacao'), function(r){ return r.total; }));
+  document.getElementById('fnGanho').textContent = porStatus('ganho').length + ' · ' + fmt(somaF(porStatus('ganho'), function(r){ return r.total; }));
+  document.getElementById('fnPerd').textContent = porStatus('perdido').length;
+  document.getElementById('fbTotal').style.width = '100%';
+  document.getElementById('fbNeg').style.width = Math.round((porStatus('negociacao').length + porStatus('ganho').length) / base * 100) + '%';
+  document.getElementById('fbGanho').style.width = Math.round(porStatus('ganho').length / base * 100) + '%';
+  document.getElementById('fbPerd').style.width = Math.round(porStatus('perdido').length / base * 100) + '%';
   var soma = function(arr, f){ return arr.reduce(function(s, r){ return s + f(r); }, 0); };
+  document.getElementById('relNegoc').textContent = negoc.length + ' · ' + fmt(soma(negoc, function(r){ return r.total; }));
   document.getElementById('relQtd').textContent = l.length;
   document.getElementById('relGanhos').textContent = ganhos.length;
   document.getElementById('relPot').textContent = soma(l, function(r){ return r.potInst; }).toFixed(2).replace('.', ',') + ' kWp';
@@ -468,14 +496,15 @@ function renderHist(){
   if (!l.length){ box.innerHTML = '<div class="card"><p style="color:#9fb3c8">Nenhum orçamento encontrado. Faça uma simulação e toque em "Salvar no histórico".</p></div>'; return; }
   box.innerHTML = l.map(function(r){
     var d = new Date(r.ts).toLocaleDateString('pt-BR');
-    var badge = r.status === 'ganho' ? '<span class="badge bg">GANHO</span>' : (r.status === 'perdido' ? '<span class="badge bp">PERDIDO</span>' : '<span class="badge ba">ABERTO</span>');
+    var badge = r.status === 'ganho' ? '<span class="badge bg">GANHO</span>' : (r.status === 'perdido' ? '<span class="badge bp">PERDIDO</span>' : (r.status === 'negociacao' ? '<span class="badge bn">NEGOCIANDO</span>' : '<span class="badge ba">NOVO</span>'));
     return '<div class="card hist">' +
       '<div class="h-top"><b>' + r.nome + '</b>' + badge + '</div>' +
       '<div class="h-info">' + d + ' · ' + r.paineis + ' placas · ' + r.potInst.toFixed(2).replace('.', ',') + ' kWp · ' + Math.round(r.geracao) + ' kWh/mês</div>' +
       '<div class="h-info">' + r.estruturaTxt + '</div>' +
       '<div class="h-valor">' + fmt(r.total) + ' <small>(à vista ' + fmt(r.avista) + ')</small></div>' +
       '<div class="h-acoes noprint">' +
-        '<button onclick="mudarStatus(' + r.id + ',\'aberto\')">Aberto</button>' +
+        '<button onclick="mudarStatus(' + r.id + ',\'aberto\')">Novo</button>' +
+        '<button onclick="mudarStatus(' + r.id + ',\'negociacao\')">Negociando</button>' +
         '<button onclick="mudarStatus(' + r.id + ',\'ganho\')">Ganho</button>' +
         '<button onclick="mudarStatus(' + r.id + ',\'perdido\')">Perdido</button>' +
         '<button onclick="abrirOrc(' + r.id + ')">Abrir</button>' +
@@ -500,6 +529,7 @@ function enviarRelatorio(){
   var periodo = (fm.value !== '' ? fm.options[fm.selectedIndex].text : 'Todos os meses') + ' / ' + (fa.value !== '' ? fa.value : 'todos os anos');
   var txt = 'Relatório Mantena Solar — ' + periodo + '\n' +
     'Orçamentos: ' + l.length + '\n' +
+    'Em negociação: ' + l.filter(function(r){ return r.status === 'negociacao'; }).length + '\n' +
     'Negócios ganhos: ' + ganhos.length + ' (' + (l.length ? Math.round(ganhos.length / l.length * 100) : 0) + '% de conversão)\n' +
     'Potência total: ' + soma(l, function(r){ return r.potInst; }).toFixed(2).replace('.', ',') + ' kWp · Placas: ' + soma(l, function(r){ return r.paineis; }) + '\n' +
     'Valor orçado: ' + fmt(soma(l, function(r){ return r.total; })) + '\n' +
