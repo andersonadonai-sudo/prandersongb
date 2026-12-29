@@ -199,6 +199,8 @@ body.cliente header, body.cliente .tabs, body.cliente #telaSim, body.cliente #te
       <div class="linha"><span>Kit Fotus (estimado pela tabela)</span><span id="dKit">—</span></div>
       <div class="linha"><span>Ajuste de estrutura</span><span id="dEstrutura">—</span></div>
       <div class="linha"><span>Usina (kit × 1,50 + 10% impostos)</span><span id="dUsina">—</span></div>
+      <div class="linha"><span>↳ imposto incluído nesse valor (10%)</span><span id="dImposto">—</span></div>
+      <div class="linha"><span>Total SEM o imposto (ref. p/ promoção)</span><span id="dSemImposto">—</span></div>
       <div class="linha"><span>Projeto elétrico (tabela + R$ 1.500)</span><span id="dProjeto">—</span></div>
       <div class="linha"><span>Taxa da concessionária</span><span id="dTaxa">—</span></div>
       <div class="linha"><span>Extras / acréscimo / desconto</span><span id="dExtras">—</span></div>
@@ -433,6 +435,8 @@ function calcular() {
   document.getElementById('dKit').textContent = fmt(kitTabela) + ' + margem ' + fmt(margemKit);
   document.getElementById('dEstrutura').textContent = fmt(ajuste) + ' (' + ajusteTxt + ')';
   document.getElementById('dUsina').textContent = fmt(usina);
+  document.getElementById('dImposto').textContent = fmt((kit + ajuste) * 1.50 * 0.10);
+  document.getElementById('dSemImposto').textContent = fmt(total - (kit + ajuste) * 1.50 * 0.10);
   document.getElementById('dProjeto').textContent = fmt(projeto);
   document.getElementById('dTaxa').textContent = fmt(taxa);
   document.getElementById('dExtras').textContent = fmt(extras);
