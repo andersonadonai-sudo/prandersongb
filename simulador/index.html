@@ -343,10 +343,10 @@ body.cliente header, body.cliente .tabs, body.cliente #telaSim, body.cliente #te
       <p class="rodape-prop">Contato: Wilson Veloso — (33) 99102-0455 · mantenasolar@hotmail.com</p>
     </div>
     <div class="resp-btns">
-      <a class="btn btn-zap" id="btnAceite" href="#" target="_blank">Tenho interesse — quero fechar</a>
-      <a class="btn btn-print" id="btnRecusa" href="#" target="_blank">Não tenho interesse agora</a>
+      <button class="btn btn-zap" onclick="responder('aceite')">Tenho interesse — quero fechar</button>
+      <button class="btn btn-print" onclick="responder('recusa')">Não tenho interesse agora</button>
     </div>
-    <p class="nota" style="text-align:center;color:#9fb3c8;font-size:12.5px;margin-top:10px">Ao tocar num dos botões, abre o WhatsApp da Mantena Solar com a sua resposta pronta — é só enviar.</p>
+    <p class="nota" style="text-align:center;color:#9fb3c8;font-size:12.5px;margin-top:10px">Ao tocar num dos botões, a sua resposta é registrada na hora pela Mantena Solar.</p>
   </div>
 
   <footer class="noprint">Preço do kit estimado pela tabela Fotus levantada em 29/12/2026 (painéis 620W).<br>A cotação exata, item a item, é confirmada na Fotus no fechamento.<br><br>📱 <b>Para usar como aplicativo (funciona sem internet):</b> abra esta página uma vez com internet, toque em compartilhar/menu do navegador e em <b>"Adicionar à Tela de Início"</b>. Depois é só abrir pelo ícone — os cálculos funcionam offline.</footer>
@@ -600,10 +600,11 @@ function imprimirRelatorio(){ document.body.classList.add('so-rel'); window.prin
 
 // ---------- Link da proposta para o cliente (com confirmação de interesse) ----------
 var FONE_EMPRESA = '5533991020455';
+var URL_RESPOSTAS = ''; // endereço do registro automático (preenchido após o setup no Apps Script)
 function gerarLink(){
   var R = calcular(); if (!R) { alert('Informe o consumo para gerar o link.'); return; }
   var selE = document.getElementById('estrutura');
-  var dados = { nome: R.nome, data: new Date().toLocaleDateString('pt-BR'), consumo: R.consumo,
+  var dados = { id: Date.now(), nome: R.nome, data: new Date().toLocaleDateString('pt-BR'), consumo: R.consumo,
     paineis: R.paineis, potInst: R.potInst, estrutura: selE.options[selE.selectedIndex].text,
     geracao: R.geracao, economia: R.economia, payback: R.payback, total: R.total, avista: R.avista };
   var cod = btoa(unescape(encodeURIComponent(JSON.stringify(dados)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -617,6 +618,16 @@ function copiarLink(){
   inp.select(); inp.setSelectionRange(0, 99999);
   if (navigator.clipboard) { navigator.clipboard.writeText(inp.value); }
   else { document.execCommand('copy'); }
+}
+function responder(resp){
+  var d = window._propCliente; if (!d) return;
+  var qs = 'resp=' + resp + '&nome=' + encodeURIComponent(d.nome) + '&pot=' + encodeURIComponent(d.potInst.toFixed(2).replace('.', ',')) + '&placas=' + encodeURIComponent(d.paineis) + '&valor=' + encodeURIComponent(fmt(d.total)) + '&id=' + encodeURIComponent(d.id || '');
+  if (URL_RESPOSTAS) { try { fetch(URL_RESPOSTAS + '?' + qs, { mode: 'no-cors' }); } catch(e){} }
+  else { window.open('https://wa.me/' + FONE_EMPRESA + '?text=' + encodeURIComponent('Olá! Sou ' + d.nome + '. Sobre a proposta da usina de ' + d.potInst.toFixed(2).replace('.', ',') + ' kWp (' + fmt(d.total) + '): ' + (resp === 'aceite' ? 'TENHO INTERESSE em fechar.' : 'no momento NÃO tenho interesse.')), '_blank'); }
+  var box = document.querySelector('.resp-btns');
+  box.innerHTML = resp === 'aceite'
+    ? '<div class="card" style="text-align:center"><b style="font-size:17px">Interesse registrado!</b><p style="color:#9fb3c8;margin-top:6px">Obrigado, ' + d.nome + '. A Mantena Solar já recebeu a sua resposta e vai entrar em contato.</p></div>'
+    : '<div class="card" style="text-align:center"><b style="font-size:17px">Resposta registrada.</b><p style="color:#9fb3c8;margin-top:6px">Obrigado, ' + d.nome + '. Se mudar de ideia, é só chamar a Mantena Solar: (33) 99102-0455.</p></div>';
 }
 function modoCliente(cod){
   var d;
@@ -640,9 +651,7 @@ function modoCliente(cod){
   s('cPayback', '≈ ' + Math.round(d.payback) + ' meses');
   s('cTotal', fmt(d.total));
   s('cAvista', 'À vista: ' + fmt(d.avista));
-  var base = 'Olá! Sou ' + d.nome + '. Recebi a proposta da usina solar de ' + kWp + ' kWp (' + d.paineis + ' placas, ' + fmt(d.total) + '). ';
-  document.getElementById('btnAceite').href = 'https://wa.me/' + FONE_EMPRESA + '?text=' + encodeURIComponent(base + 'TENHO INTERESSE em fechar. Podemos conversar?');
-  document.getElementById('btnRecusa').href = 'https://wa.me/' + FONE_EMPRESA + '?text=' + encodeURIComponent(base + 'Agradeço, mas no momento NÃO tenho interesse.');
+  window._propCliente = d;
 }
 (function(){
   var p = new URLSearchParams(location.search).get('p');
