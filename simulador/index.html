@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Orçamento — Mantena Solar</title>
+<meta name="theme-color" content="#0d1b2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Orçamento Solar">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; background: #0d1b2e; color: #eef2f7; padding: 14px; }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  header { text-align: center; padding: 10px 0 14px; }
+  header .sol { font-size: 34px; }
+  header h1 { font-size: 21px; letter-spacing: .5px; color: #ffc61a; }
+  header p { font-size: 12.5px; color: #9fb3c8; margin-top: 3px; }
+  .card { background: #14273f; border: 1px solid #22405f; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #ffc61a; margin-bottom: 12px; }
+  label { display: block; font-size: 13px; color: #c7d5e4; margin: 10px 0 5px; }
+  input, select { width: 100%; padding: 12px; font-size: 17px; border-radius: 10px; border: 1px solid #2c4a6b; background: #0d1b2e; color: #fff; }
+  input:focus, select:focus { outline: 2px solid #ffc61a; border-color: transparent; }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; }
+  .resumo { background: linear-gradient(135deg, #173656, #10233a); border: 1px solid #ffc61a55; }
+  .linha { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14.5px; border-bottom: 1px dashed #24425f; }
+  .linha:last-child { border-bottom: none; }
+  .linha span:last-child { font-weight: 600; }
+  .total { font-size: 19px; color: #ffc61a; }
+  .avista { font-size: 17px; color: #7be495; }
+  .detalhe { font-size: 12.5px; color: #9fb3c8; }
+  .detalhe .linha { font-size: 12.5px; border-bottom: 1px dotted #1d3550; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tabs button { flex: 1; padding: 12px; font-size: 15px; font-weight: 700; border-radius: 10px; border: 1px solid #2c4a6b; background: #14273f; color: #c7d5e4; cursor: pointer; }
+  .tabs button.on { background: #ffc61a; color: #14273f; border-color: #ffc61a; }
+  .btn { display: block; width: 100%; padding: 14px; margin-top: 10px; font-size: 16px; font-weight: 700; border: none; border-radius: 10px; cursor: pointer; text-align: center; text-decoration: none; }
+  .btn-zap { background: #25d366; color: #07331a; }
+  .btn-print { background: #2c4a6b; color: #eef2f7; }
+  #proposta { background: #ffffff; color: #14273f; border-radius: 14px; padding: 22px; }
+  #proposta h3 { color: #b8860b; font-size: 20px; text-align: center; }
+  #proposta .sub { text-align: center; font-size: 12.5px; color: #555; margin-bottom: 14px; }
+  #proposta .linha { border-bottom: 1px solid #e3e8ee; font-size: 14.5px; }
+  #proposta .ptotal { text-align: center; margin-top: 16px; }
+  #proposta .ptotal .v { font-size: 27px; font-weight: 800; color: #14273f; }
+  #proposta .ptotal .a { font-size: 18px; font-weight: 700; color: #1d8a4c; }
+  #proposta .nota { font-size: 11.5px; color: #666; margin-top: 14px; line-height: 1.5; }
+  footer { text-align: center; font-size: 11.5px; color: #6e87a0; padding: 6px 0 16px; line-height: 1.6; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .noprint { display: none !important; }
+    #proposta { border: none; border-radius: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="noprint">
+    <div class="sol">☀️</div>
+    <h1>MANTENA SOLAR</h1>
+    <p>Simulador de orçamento — preço na hora, na rua</p>
+  </header>
+
+  <div class="tabs noprint">
+    <button id="tabSim" class="on" onclick="aba('sim')">Simulação</button>
+    <button id="tabProp" onclick="aba('prop')">Proposta p/ cliente</button>
+  </div>
+
+  <div id="telaSim">
+    <div class="card">
+      <h2>Dados do cliente</h2>
+      <label>Nome do cliente</label>
+      <input id="nome" type="text" placeholder="Ex.: José da Silva">
+      <div class="row">
+        <div>
+          <label>Consumo (kWh/mês)</label>
+          <input id="consumo" type="number" inputmode="decimal" placeholder="Ex.: 700">
+        </div>
+        <div>
+          <label>Tarifa (R$/kWh)</label>
+          <input id="tarifa" type="number" inputmode="decimal" step="0.01" value="1.00">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Fase</label>
+          <select id="fase">
+            <option value="mono">Monofásico</option>
+            <option value="tri">Trifásico</option>
+          </select>
+        </div>
+        <div>
+          <label>Estado</label>
+          <select id="uf">
+            <option value="MG">MG — CEMIG (R$ 100)</option>
+            <option value="ES">ES — EDP (R$ 200)</option>
+          </select>
+        </div>
+      </div>
+      <label>Tipo de telhado / estrutura</label>
+      <select id="estrutura">
+        <optgroup label="Cerâmico / colonial (trilho)">
+          <option value="0">Cerâmico — Pratyc (incluso no kit)</option>
+          <option value="12.35">Cerâmico — CCM</option>
+          <option value="3.59">Cerâmico — Solar Group</option>
+          <option value="dobro">Cerâmico com DOBRO DE PERFIL (alumínio)</option>
+        </optgroup>
+        <optgroup label="Fibrocimento">
+          <option value="-9.87">Fibrocimento — Solar Group</option>
+          <option value="-11.18">Fibrocimento — SSM</option>
+          <option value="6.44">Fibrocimento — Tech</option>
+          <option value="-22.65">Fibrocimento — mini-trilho Fibro+ (Solar Group)</option>
+        </optgroup>
+        <optgroup label="Fibrometal">
+          <option value="-5.31">Fibrometal — Pratyc</option>
+          <option value="-8.51">Fibrometal — SSM</option>
+        </optgroup>
+        <optgroup label="Metálico / zinco">
+          <option value="-16.13">Metálico — Pratyc (trilho)</option>
+          <option value="6.72">Metálico — CCM</option>
+          <option value="-58.26">Metálico — minitrilho Pratyc 500mm</option>
+          <option value="-64.33">Minitrilho — Solar Group 300mm</option>
+          <option value="-61.08">Minitrilho — Solar Group 400mm</option>
+          <option value="-43.85">Minitrilho — Tech</option>
+        </optgroup>
+        <optgroup label="Laje e solo">
+          <option value="galv">Laje — perfil galvanizado (R$ 250/un)</option>
+          <option value="galv">Solo — perfil galvanizado (R$ 250/un)</option>
+        </optgroup>
+      </select>
+      <div id="campoGalv" style="display:none">
+        <label>Quantidade de perfis galvanizados (R$ 250/un)</label>
+        <input id="qtdGalv" type="number" inputmode="numeric" placeholder="Padrão: nº de painéis">
+      </div>
+    </div>
+
+    <div class="card detalhe">
+      <h2>Extras (opcional)</h2>
+      <div class="row">
+        <div><label>Taxa extra (R$)</label><input id="taxaExtra" type="number" inputmode="decimal" value="0"></div>
+        <div><label>Ajudante descarga (R$)</label><input id="ajudante" type="number" inputmode="decimal" value="0"></div>
+      </div>
+      <div class="row">
+        <div><label>Acréscimo (R$)</label><input id="acrescimo" type="number" inputmode="decimal" value="0"></div>
+        <div><label>Desconto (R$)</label><input id="desconto" type="number" inputmode="decimal" value="0"></div>
+      </div>
+    </div>
+
+    <div class="card resumo">
+      <h2>Resultado</h2>
+      <div class="linha"><span>Potência calculada</span><span id="rPotCalc">—</span></div>
+      <div class="linha"><span>Painéis 620W</span><span id="rPaineis">—</span></div>
+      <div class="linha"><span>Potência instalada</span><span id="rPotInst">—</span></div>
+      <div class="linha"><span>Geração estimada</span><span id="rGeracao">—</span></div>
+      <div class="linha"><span>Área / peso</span><span id="rAreaPeso">—</span></div>
+      <div class="linha total"><span>VALOR TOTAL</span><span id="rTotal">—</span></div>
+      <div class="linha avista"><span>À vista (−5%)</span><span id="rAvista">—</span></div>
+      <div class="linha"><span>Economia estimada</span><span id="rEconomia">—</span></div>
+      <div class="linha"><span>Retorno (payback)</span><span id="rPayback">—</span></div>
+    </div>
+
+    <div class="card detalhe">
+      <h2>Como o valor foi montado (interno)</h2>
+      <div class="linha"><span>Kit Fotus (estimado pela tabela)</span><span id="dKit">—</span></div>
+      <div class="linha"><span>Ajuste de estrutura</span><span id="dEstrutura">—</span></div>
+      <div class="linha"><span>Usina (kit × 1,50 + 10% impostos)</span><span id="dUsina">—</span></div>
+      <div class="linha"><span>Projeto elétrico (tabela + R$ 1.500)</span><span id="dProjeto">—</span></div>
+      <div class="linha"><span>Taxa da concessionária</span><span id="dTaxa">—</span></div>
+      <div class="linha"><span>Extras / acréscimo / desconto</span><span id="dExtras">—</span></div>
+    </div>
+  </div>
+
+  <div id="telaProp" style="display:none">
+    <div id="proposta">
+      <h3>☀️ MANTENA SOLAR</h3>
+      <p class="sub">Proposta de usina solar fotovoltaica</p>
+      <div class="linha"><span>Cliente</span><span id="pNome">—</span></div>
+      <div class="linha"><span>Consumo médio</span><span id="pConsumo">—</span></div>
+      <div class="linha"><span>Usina</span><span id="pUsina">—</span></div>
+      <div class="linha"><span>Geração estimada</span><span id="pGeracao">—</span></div>
+      <div class="linha"><span>Economia estimada</span><span id="pEconomia">—</span></div>
+      <div class="linha"><span>Retorno do investimento</span><span id="pPayback">—</span></div>
+      <div class="ptotal">
+        <div>Investimento total</div>
+        <div class="v" id="pTotal">—</div>
+        <div class="a" id="pAvista">—</div>
+      </div>
+      <p class="nota">Proposta estimada a partir do consumo informado. Valores e condições finais confirmados após visita técnica e cotação do kit. Equipamentos, instalação, projeto elétrico e homologação junto à concessionária inclusos no investimento.</p>
+    </div>
+    <a class="btn btn-zap noprint" id="btnZap" href="#" target="_blank">Enviar proposta no WhatsApp</a>
+    <button class="btn btn-print noprint" onclick="window.print()">Imprimir / salvar PDF</button>
+  </div>
+
+  <footer class="noprint">Preço do kit estimado pela tabela Fotus levantada em 29/12/2026 (painéis 620W).<br>A cotação exata, item a item, é confirmada na Fotus no fechamento.<br><br>📱 <b>Para usar como aplicativo (funciona sem internet):</b> abra esta página uma vez com internet, toque em compartilhar/menu do navegador e em <b>"Adicionar à Tela de Início"</b>. Depois é só abrir pelo ícone — os cálculos funcionam offline.</footer>
+</div>
+
+<script>
+// ---------- Tabelas Fotus (levantamento 29/12/2026, Mantena/MG) ----------
+var ESCADA_MONO = [[3.72,6378.28],[4.96,7678.48],[6.82,9994.71],[8.06,11891.66],[10.54,15521.16]];
+var ESCADA_TRI  = [[10.54,16173.93],[12.40,18065.49],[15.50,21944.11],[20.46,26955.21],[25.42,35893.28],[30.38,41283.92]];
+var PROJETO = [[5,800],[6,1000],[8,1200],[10,1300],[12,1500],[15,1700],[17,2000],[20,2200],[22,2600],[25,3000],[27,3200],[30,3500],[32,3700],[35,4000],[37,4200],[40,4400],[42,4600],[45,4700],[47,4800],[50,5000],[55,5500],[60,6000],[65,6500],[70,7000],[75,7500]];
+var ESTR_PAINEL_BASE = 96.86;   // estrutura cerâmica Pratyc por painel (já dentro do kit)
+var ESTR_MINITRILHO  = 38.60;   // minitrilho Pratyc 500mm por painel
+var GALV_UN = 250;              // perfil galvanizado (parâmetro do ERP)
+
+function kitEstimado(escada, kwp) {
+  if (kwp <= escada[0][0]) return escada[0][1] * kwp / escada[0][0];
+  for (var i = 1; i < escada.length; i++) {
+    if (kwp <= escada[i][0]) {
+      var x0 = escada[i-1][0], y0 = escada[i-1][1], x1 = escada[i][0], y1 = escada[i][1];
+      return y0 + (y1 - y0) * (kwp - x0) / (x1 - x0);
+    }
+  }
+  var u = escada[escada.length - 1];
+  return u[1] * kwp / u[0];
+}
+function projetoBase(potCalc) {
+  for (var i = 0; i < PROJETO.length; i++) if (potCalc <= PROJETO[i][0]) return PROJETO[i][1];
+  return 7500;
+}
+function fmt(v) { return v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'}); }
+function num(id) { var v = parseFloat((document.getElementById(id).value || '').toString().replace(',', '.')); return isNaN(v) ? 0 : v; }
+
+function calcular() {
+  var consumo = num('consumo');
+  var tarifa = num('tarifa') || 1.00;
+  var fase = document.getElementById('fase').value;
+  var uf = document.getElementById('uf').value;
+  var estrutura = document.getElementById('estrutura').value;
+  document.getElementById('campoGalv').style.display = (estrutura === 'galv') ? 'block' : 'none';
+  if (consumo <= 0) return null;
+
+  var potCalc = consumo / 30 / 3.9;
+  var paineis = Math.ceil(potCalc / 0.62);
+  var potInst = paineis * 0.62;
+  var kit = kitEstimado(fase === 'mono' ? ESCADA_MONO : ESCADA_TRI, potInst);
+
+  var selEstr = document.getElementById('estrutura');
+  var ajuste = 0, ajusteTxt = selEstr.options[selEstr.selectedIndex].text;
+  if (estrutura === 'dobro') { ajuste = ESTR_PAINEL_BASE * paineis; ajusteTxt = '+ dobro de perfil (' + paineis + '× trilho extra)'; }
+  else if (estrutura === 'galv') {
+    var q = num('qtdGalv') || paineis;
+    ajuste = GALV_UN * q - ESTR_PAINEL_BASE * paineis;
+    ajusteTxt = q + ' perfis galvanizados × R$ 250';
+  }
+  else { ajuste = parseFloat(estrutura) * paineis; }
+
+  var usina = (kit + ajuste) * 1.50 * 1.10;
+  var projeto = projetoBase(potCalc) + 1500;
+  var taxa = uf === 'MG' ? 100 : 200;
+  var extras = num('taxaExtra') + num('ajudante') + num('acrescimo') - num('desconto');
+  var total = usina + projeto + taxa + extras;
+  var avista = total * 0.95;
+
+  var geracao = potInst * 3.9 * 30;
+  var economia = Math.min(geracao, consumo) * tarifa;
+  var payback = economia > 0 ? total / economia : 0;
+
+  var R = { consumo: consumo, tarifa: tarifa, potCalc: potCalc, paineis: paineis, potInst: potInst,
+            kit: kit, ajuste: ajuste, ajusteTxt: ajusteTxt, usina: usina, projeto: projeto, taxa: taxa,
+            extras: extras, total: total, avista: avista, geracao: geracao, economia: economia, payback: payback,
+            nome: document.getElementById('nome').value || '—' };
+
+  document.getElementById('rPotCalc').textContent = potCalc.toFixed(2).replace('.', ',') + ' kWp';
+  document.getElementById('rPaineis').textContent = paineis + ' painéis';
+  document.getElementById('rPotInst').textContent = potInst.toFixed(2).replace('.', ',') + ' kWp';
+  document.getElementById('rGeracao').textContent = Math.round(geracao) + ' kWh/mês';
+  document.getElementById('rAreaPeso').textContent = (paineis * 3.5).toFixed(1).replace('.', ',') + ' m² · ' + (paineis * 35) + ' kg';
+  document.getElementById('rTotal').textContent = fmt(total);
+  document.getElementById('rAvista').textContent = fmt(avista);
+  document.getElementById('rEconomia').textContent = fmt(economia) + '/mês · ' + fmt(economia * 12) + '/ano';
+  document.getElementById('rPayback').textContent = payback.toFixed(1).replace('.', ',') + ' meses';
+  document.getElementById('dKit').textContent = fmt(kit);
+  document.getElementById('dEstrutura').textContent = fmt(ajuste) + ' (' + ajusteTxt + ')';
+  document.getElementById('dUsina').textContent = fmt(usina);
+  document.getElementById('dProjeto').textContent = fmt(projeto);
+  document.getElementById('dTaxa').textContent = fmt(taxa);
+  document.getElementById('dExtras').textContent = fmt(extras);
+
+  document.getElementById('pNome').textContent = R.nome;
+  document.getElementById('pConsumo').textContent = consumo + ' kWh/mês';
+  document.getElementById('pUsina').textContent = paineis + ' painéis de 620W · ' + potInst.toFixed(2).replace('.', ',') + ' kWp';
+  document.getElementById('pGeracao').textContent = Math.round(geracao) + ' kWh/mês';
+  document.getElementById('pEconomia').textContent = fmt(economia) + '/mês · ' + fmt(economia * 12) + '/ano';
+  document.getElementById('pPayback').textContent = '≈ ' + Math.round(payback) + ' meses';
+  document.getElementById('pTotal').textContent = fmt(total);
+  document.getElementById('pAvista').textContent = 'À vista: ' + fmt(avista);
+
+  var texto = 'Proposta Mantena Solar — ' + R.nome + '\n' +
+    'Usina: ' + paineis + ' painéis de 620W (' + potInst.toFixed(2).replace('.', ',') + ' kWp)\n' +
+    'Geração estimada: ' + Math.round(geracao) + ' kWh/mês\n' +
+    'Economia estimada: ' + fmt(economia) + '/mês\n' +
+    'Investimento: ' + fmt(total) + ' · À vista: ' + fmt(avista) + '\n' +
+    'Retorno estimado: ' + Math.round(payback) + ' meses';
+  document.getElementById('btnZap').href = 'https://wa.me/?text=' + encodeURIComponent(texto);
+  return R;
+}
+function aba(q) {
+  document.getElementById('telaSim').style.display = q === 'sim' ? 'block' : 'none';
+  document.getElementById('telaProp').style.display = q === 'prop' ? 'block' : 'none';
+  document.getElementById('tabSim').className = q === 'sim' ? 'on' : '';
+  document.getElementById('tabProp').className = q === 'prop' ? 'on' : '';
+  if (q === 'prop') calcular();
+}
+['nome','consumo','tarifa','fase','uf','estrutura','qtdGalv','taxaExtra','ajudante','acrescimo','desconto'].forEach(function(id){
+  document.getElementById(id).addEventListener('input', calcular);
+  document.getElementById(id).addEventListener('change', calcular);
+});
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() { navigator.serviceWorker.register('sw.js').catch(function(){}); });
+}
+</script>
+</body>
+</html>
