@@ -600,7 +600,7 @@ function imprimirRelatorio(){ document.body.classList.add('so-rel'); window.prin
 
 // ---------- Link da proposta para o cliente (com confirmação de interesse) ----------
 var FONE_EMPRESA = '5533991020455';
-var URL_RESPOSTAS = ''; // endereço do registro automático (preenchido após o setup no Apps Script)
+var URL_RESPOSTAS = 'https://script.google.com/macros/s/AKfycbwHDg7FlQyQdsY4_4sT-cPrCPw4LV94mEim2tpsIeJf2YXZWC-10tyhvR-dGEINAHqY/exec';
 function gerarLink(){
   var R = calcular(); if (!R) { alert('Informe o consumo para gerar o link.'); return; }
   var selE = document.getElementById('estrutura');
