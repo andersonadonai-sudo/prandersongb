@@ -166,6 +166,10 @@ header img.logo{width:110px;height:auto;display:block;margin:0 auto 4px}
         <div><label>Acréscimo (R$)</label><input id="acrescimo" type="number" inputmode="decimal" value="0"></div>
         <div><label>Desconto (R$)</label><input id="desconto" type="number" inputmode="decimal" value="0"></div>
       </div>
+      <div class="row">
+        <div><label>Margem de segurança no kit (R$)</label><input id="margemKit" type="number" inputmode="decimal" value="400"></div>
+        <div></div>
+      </div>
     </div>
 
     <div class="card resumo">
@@ -317,7 +321,9 @@ function calcular() {
   var potCalc = consumo / 30 / 3.9;
   var paineis = Math.ceil(potCalc / 0.62);
   var potInst = paineis * 0.62;
-  var kit = kitEstimado(fase === 'mono' ? ESCADA_MONO : ESCADA_TRI, potInst);
+  var kitTabela = kitEstimado(fase === 'mono' ? ESCADA_MONO : ESCADA_TRI, potInst);
+  var margemKit = num('margemKit') || 0;
+  var kit = kitTabela + margemKit;
 
   var selEstr = document.getElementById('estrutura');
   var ajuste = 0, ajusteTxt = selEstr.options[selEstr.selectedIndex].text;
@@ -354,7 +360,7 @@ function calcular() {
   document.getElementById('rAvista').textContent = fmt(avista);
   document.getElementById('rEconomia').textContent = fmt(economia) + '/mês · ' + fmt(economia * 12) + '/ano';
   document.getElementById('rPayback').textContent = payback.toFixed(1).replace('.', ',') + ' meses';
-  document.getElementById('dKit').textContent = fmt(kit);
+  document.getElementById('dKit').textContent = fmt(kitTabela) + ' + margem ' + fmt(margemKit);
   document.getElementById('dEstrutura').textContent = fmt(ajuste) + ' (' + ajusteTxt + ')';
   document.getElementById('dUsina').textContent = fmt(usina);
   document.getElementById('dProjeto').textContent = fmt(projeto);
@@ -413,7 +419,7 @@ function salvarOrcamento(){
   var rec = { id: Date.now(), ts: Date.now(),
     nome: g('nome') || 'Sem nome', consumo: R.consumo, tarifa: R.tarifa, fase: g('fase'), uf: g('uf'),
     estruturaVal: g('estrutura'), estruturaTxt: selE.options[selE.selectedIndex].text,
-    qtdGalv: g('qtdGalv'), taxaExtra: g('taxaExtra'), ajudante: g('ajudante'), acrescimo: g('acrescimo'), desconto: g('desconto'),
+    qtdGalv: g('qtdGalv'), margemKit: g('margemKit'), taxaExtra: g('taxaExtra'), ajudante: g('ajudante'), acrescimo: g('acrescimo'), desconto: g('desconto'),
     paineis: R.paineis, potInst: R.potInst, geracao: R.geracao, economia: R.economia, payback: R.payback,
     total: R.total, avista: R.avista, status: 'aberto' };
   var l = lerHist(); l.unshift(rec); gravarHist(l);
@@ -483,7 +489,7 @@ function abrirOrc(id){
   var r = lerHist().filter(function(x){ return x.id === id; })[0]; if (!r) return;
   var s = function(k, v){ document.getElementById(k).value = v; };
   s('nome', r.nome === 'Sem nome' ? '' : r.nome); s('consumo', r.consumo); s('tarifa', r.tarifa); s('fase', r.fase); s('uf', r.uf);
-  s('estrutura', r.estruturaVal); s('qtdGalv', r.qtdGalv || ''); s('taxaExtra', r.taxaExtra || ''); s('ajudante', r.ajudante || ''); s('acrescimo', r.acrescimo || ''); s('desconto', r.desconto || '');
+  s('estrutura', r.estruturaVal); s('qtdGalv', r.qtdGalv || ''); s('taxaExtra', r.taxaExtra || ''); s('ajudante', r.ajudante || ''); s('acrescimo', r.acrescimo || ''); s('desconto', r.desconto || ''); s('margemKit', r.margemKit || '400');
   calcular(); aba('sim');
 }
 function enviarRelatorio(){
@@ -501,7 +507,7 @@ function enviarRelatorio(){
   window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
 }
 function imprimirRelatorio(){ document.body.classList.add('so-rel'); window.print(); setTimeout(function(){ document.body.classList.remove('so-rel'); }, 500); }
-['nome','consumo','tarifa','fase','uf','estrutura','qtdGalv','taxaExtra','ajudante','acrescimo','desconto'].forEach(function(id){
+['nome','consumo','tarifa','fase','uf','estrutura','qtdGalv','taxaExtra','ajudante','acrescimo','desconto','margemKit'].forEach(function(id){
   document.getElementById(id).addEventListener('input', calcular);
   document.getElementById(id).addEventListener('change', calcular);
 });
