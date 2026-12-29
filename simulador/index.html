@@ -41,13 +41,13 @@
   .btn { display: block; width: 100%; padding: 14px; margin-top: 10px; font-size: 16px; font-weight: 700; border: none; border-radius: 10px; cursor: pointer; text-align: center; text-decoration: none; }
   .btn-zap { background: #25d366; color: #07331a; }
   .btn-print { background: #2c4a6b; color: #eef2f7; }
-  #proposta { background: #ffffff; color: #14273f; border-radius: 14px; padding: 22px; }
-  #proposta h3 { color: #b8860b; font-size: 20px; text-align: center; }
-  #proposta .sub { text-align: center; font-size: 12.5px; color: #555; margin-bottom: 14px; }
-  #proposta .linha { border-bottom: 1px solid #e3e8ee; font-size: 14.5px; }
-  #proposta .ptotal { text-align: center; margin-top: 16px; }
-  #proposta .ptotal .v { font-size: 27px; font-weight: 800; color: #14273f; }
-  #proposta .ptotal .a { font-size: 18px; font-weight: 700; color: #1d8a4c; }
+  #proposta, #propostaCliente { background: #ffffff; color: #14273f; border-radius: 14px; padding: 22px; }
+  #proposta h3, #propostaCliente h3 { color: #b8860b; font-size: 20px; text-align: center; }
+  #proposta .sub, #propostaCliente .sub { text-align: center; font-size: 12.5px; color: #555; margin-bottom: 14px; }
+  #proposta .linha, #propostaCliente .linha { border-bottom: 1px solid #e3e8ee; font-size: 14.5px; }
+  #proposta .ptotal, #propostaCliente .ptotal { text-align: center; margin-top: 16px; }
+  #proposta .ptotal .v, #propostaCliente .ptotal .v { font-size: 27px; font-weight: 800; color: #14273f; }
+  #proposta .ptotal .a, #propostaCliente .ptotal .a { font-size: 18px; font-weight: 700; color: #1d8a4c; }
   #proposta .nota { font-size: 11.5px; color: #666; margin-top: 14px; line-height: 1.5; }
   footer { text-align: center; font-size: 11.5px; color: #6e87a0; padding: 6px 0 16px; line-height: 1.6; }
   @media print {
@@ -57,10 +57,10 @@
   }
 header img.logo{width:110px;height:auto;display:block;margin:0 auto 4px}
   .prop-logo{width:76px;height:auto;display:block;margin:0 auto 6px}
-#proposta h4{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#b8860b;margin:16px 0 4px;border-bottom:1px solid #e3e8ee;padding-bottom:3px}
-  #proposta .titulo-prop{text-align:center;font-weight:800;font-size:14.5px;color:#14273f;margin:10px 0 8px}
-  #proposta .validade{text-align:center;font-weight:800;color:#14273f;margin-top:16px;font-size:13.5px}
-  #proposta .rodape-prop{text-align:center;font-size:12.5px;color:#555;margin-top:6px}
+#proposta h4, #propostaCliente h4{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#b8860b;margin:16px 0 4px;border-bottom:1px solid #e3e8ee;padding-bottom:3px}
+  #proposta .titulo-prop, #propostaCliente .titulo-prop{text-align:center;font-weight:800;font-size:14.5px;color:#14273f;margin:10px 0 8px}
+  #proposta .validade, #propostaCliente .validade{text-align:center;font-weight:800;color:#14273f;margin-top:16px;font-size:13.5px}
+  #proposta .rodape-prop, #propostaCliente .rodape-prop{text-align:center;font-size:12.5px;color:#555;margin-top:6px}
 .hist .h-top{display:flex;justify-content:space-between;align-items:center;font-size:16px}
   .badge{font-size:11px;font-weight:800;padding:3px 8px;border-radius:20px;letter-spacing:.04em}
   .badge.bg{background:#1d7a3a;color:#d9ffe4}
@@ -77,6 +77,10 @@ header img.logo{width:110px;height:auto;display:block;margin:0 auto 4px}
   .funil-bar{height:16px;border-radius:6px;min-width:6px}
   .fb-total{background:#2c4a6b}.fb-novo{background:#8a6d1d}.fb-neg{background:#1d5f7a}.fb-ganho{background:#1d7a3a}.fb-perdido{background:#7a1d1d}
   .badge.bn{background:#1d5f7a;color:#d3f2ff}
+body.cliente header, body.cliente .tabs, body.cliente #telaSim, body.cliente #telaProp, body.cliente #telaHist, body.cliente footer { display:none !important; }
+  .resp-btns{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  #linkBox{display:none;margin-top:10px}
+  #linkBox input{width:100%;padding:11px;border-radius:10px;border:1px solid #2c4a6b;background:#0d1b2e;color:#fff;font-size:13px}
 </style>
 </head>
 <body>
@@ -243,6 +247,12 @@ header img.logo{width:110px;height:auto;display:block;margin:0 auto 4px}
       <p class="nota">Proposta estimada a partir do consumo informado. Valores e condições finais confirmados após visita técnica e cotação do kit.</p>
     </div>
     <button class="btn btn-print noprint" id="btnSalvar2" onclick="salvarOrcamento()">Salvar no histórico</button>
+    <button class="btn btn-print noprint" onclick="gerarLink()">Gerar link da proposta p/ cliente</button>
+    <div id="linkBox" class="noprint">
+      <input id="linkProposta" readonly value="">
+      <a class="btn btn-zap" id="btnZapLink" href="#" target="_blank">Enviar o link no WhatsApp</a>
+      <button class="btn btn-print" onclick="copiarLink()">Copiar link</button>
+    </div>
     <a class="btn btn-zap noprint" id="btnZap" href="#" target="_blank">Enviar proposta no WhatsApp</a>
     <button class="btn btn-print noprint" onclick="window.print()">Imprimir / salvar PDF</button>
   </div>
@@ -291,6 +301,52 @@ header img.logo{width:110px;height:auto;display:block;margin:0 auto 4px}
     </div>
 
     <div id="listaHist"></div>
+  </div>
+
+  <div id="telaCliente" style="display:none">
+    <div id="propostaCliente">
+      <img class="prop-logo" id="logoCliente" alt="Mantena Solar" src="">
+      <h3>MANTENA SOLAR</h3>
+      <p class="sub">MANTENA SOLAR LTDA · CNPJ: 53.719.077/0001-82 · IE: 0048124020027<br>Rua Candido Ilhéus, nº 131, Centro — Mantena/MG</p>
+      <p class="titulo-prop">PROPOSTA — SISTEMA DE GERAÇÃO DE ENERGIA FOTOVOLTAICA</p>
+      <div class="linha"><span>Cliente</span><span id="cNome">—</span></div>
+      <div class="linha"><span>Data</span><span id="cData">—</span></div>
+      <h4>1. Medição do projeto</h4>
+      <div class="linha"><span>Potência instalada</span><span id="cUsina">—</span></div>
+      <div class="linha"><span>Placas fotovoltaicas</span><span id="cPlacas">—</span></div>
+      <div class="linha"><span>Estrutura</span><span id="cEstrutura">—</span></div>
+      <div class="linha"><span>Área útil estimada</span><span id="cArea">—</span></div>
+      <div class="linha"><span>Peso estimado</span><span id="cPeso">—</span></div>
+      <div class="linha"><span>Geração média estimada</span><span id="cGeracao">—</span></div>
+      <h4>2. Consumo de energia</h4>
+      <div class="linha"><span>Consumo médio atual</span><span id="cConsumo">—</span></div>
+      <div class="linha"><span>Produção da usina</span><span id="cProducao">—</span></div>
+      <div class="linha"><span>Percentual de energia solar</span><span id="cPercentual">—</span></div>
+      <div class="linha"><span>Economia estimada</span><span id="cEconomia">—</span></div>
+      <div class="linha"><span>Retorno do investimento</span><span id="cPayback">—</span></div>
+      <h4>3. Valor da usina</h4>
+      <div class="ptotal">
+        <div>Investimento total</div>
+        <div class="v" id="cTotal">—</div>
+        <div class="a" id="cAvista">—</div>
+      </div>
+      <h4>4. Instalação e homologação</h4>
+      <p class="nota">Inclusos todos os serviços de engenharia, montagem dos módulos, cabeamento de corrente contínua e alternada, fixação estrutural e o processo de homologação e aprovação de acesso junto à concessionária de energia.</p>
+      <h4>5. Garantias</h4>
+      <div class="linha"><span>Placas fotovoltaicas 620W</span><span>15 anos (fabricação) · 30 anos (produção linear)</span></div>
+      <div class="linha"><span>Inversor AUXSOL</span><span>10 anos</span></div>
+      <div class="linha"><span>Instalação Mantena Solar</span><span>1 ano</span></div>
+      <p class="nota">Garantias adicionais de fabricação dos demais componentes (estrutura, string box, cabos e conectores) são de responsabilidade dos respectivos fabricantes.</p>
+      <h4>6. Manutenção</h4>
+      <p class="nota">A manutenção consiste na limpeza periódica dos módulos, recomendada a cada 30 a 60 dias (ou conforme o acúmulo de poeira e sujeiras), utilizando apenas água pura e pano ou esponja macia, sem materiais abrasivos — assegurando a máxima eficiência e a longevidade do sistema.</p>
+      <p class="validade">ESTA PROPOSTA TEM VALIDADE DE 2 DIAS</p>
+      <p class="rodape-prop">Contato: Wilson Veloso — (33) 99102-0455 · mantenasolar@hotmail.com</p>
+    </div>
+    <div class="resp-btns">
+      <a class="btn btn-zap" id="btnAceite" href="#" target="_blank">Tenho interesse — quero fechar</a>
+      <a class="btn btn-print" id="btnRecusa" href="#" target="_blank">Não tenho interesse agora</a>
+    </div>
+    <p class="nota" style="text-align:center;color:#9fb3c8;font-size:12.5px;margin-top:10px">Ao tocar num dos botões, abre o WhatsApp da Mantena Solar com a sua resposta pronta — é só enviar.</p>
   </div>
 
   <footer class="noprint">Preço do kit estimado pela tabela Fotus levantada em 29/12/2026 (painéis 620W).<br>A cotação exata, item a item, é confirmada na Fotus no fechamento.<br><br>📱 <b>Para usar como aplicativo (funciona sem internet):</b> abra esta página uma vez com internet, toque em compartilhar/menu do navegador e em <b>"Adicionar à Tela de Início"</b>. Depois é só abrir pelo ícone — os cálculos funcionam offline.</footer>
@@ -541,6 +597,58 @@ function imprimirRelatorio(){ document.body.classList.add('so-rel'); window.prin
   document.getElementById(id).addEventListener('input', calcular);
   document.getElementById(id).addEventListener('change', calcular);
 });
+
+// ---------- Link da proposta para o cliente (com confirmação de interesse) ----------
+var FONE_EMPRESA = '5533991020455';
+function gerarLink(){
+  var R = calcular(); if (!R) { alert('Informe o consumo para gerar o link.'); return; }
+  var selE = document.getElementById('estrutura');
+  var dados = { nome: R.nome, data: new Date().toLocaleDateString('pt-BR'), consumo: R.consumo,
+    paineis: R.paineis, potInst: R.potInst, estrutura: selE.options[selE.selectedIndex].text,
+    geracao: R.geracao, economia: R.economia, payback: R.payback, total: R.total, avista: R.avista };
+  var cod = btoa(unescape(encodeURIComponent(JSON.stringify(dados)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  var url = location.origin + location.pathname + '?p=' + cod;
+  document.getElementById('linkProposta').value = url;
+  document.getElementById('linkBox').style.display = 'block';
+  document.getElementById('btnZapLink').href = 'https://wa.me/?text=' + encodeURIComponent('Olá, ' + (R.nome !== '—' ? R.nome : '') + '! Segue a proposta da sua usina solar com a Mantena Solar: ' + url);
+}
+function copiarLink(){
+  var inp = document.getElementById('linkProposta');
+  inp.select(); inp.setSelectionRange(0, 99999);
+  if (navigator.clipboard) { navigator.clipboard.writeText(inp.value); }
+  else { document.execCommand('copy'); }
+}
+function modoCliente(cod){
+  var d;
+  try { d = JSON.parse(decodeURIComponent(escape(atob(cod.replace(/-/g, '+').replace(/_/g, '/'))))); } catch(e){ return; }
+  document.body.classList.add('cliente');
+  document.getElementById('telaCliente').style.display = 'block';
+  document.getElementById('logoCliente').src = document.getElementById('logoTopo').src;
+  var s = function(id, v){ document.getElementById(id).textContent = v; };
+  var kWp = d.potInst.toFixed(2).replace('.', ',');
+  s('cNome', d.nome); s('cData', d.data);
+  s('cUsina', kWp + ' kWp');
+  s('cPlacas', d.paineis + ' módulos de 620W');
+  s('cEstrutura', d.estrutura);
+  s('cArea', Math.ceil(d.paineis * 3.5) + ' m²');
+  s('cPeso', (d.paineis * 35) + ' kg');
+  s('cGeracao', Math.round(d.geracao) + ' kWh/mês');
+  s('cConsumo', d.consumo + ' kWh/mês');
+  s('cProducao', Math.round(d.geracao) + ' kWh/mês');
+  s('cPercentual', (d.consumo > 0 ? Math.min(100, Math.round(d.geracao / d.consumo * 100)) : 0) + '%');
+  s('cEconomia', fmt(d.economia) + '/mês · ' + fmt(d.economia * 12) + '/ano');
+  s('cPayback', '≈ ' + Math.round(d.payback) + ' meses');
+  s('cTotal', fmt(d.total));
+  s('cAvista', 'À vista: ' + fmt(d.avista));
+  var base = 'Olá! Sou ' + d.nome + '. Recebi a proposta da usina solar de ' + kWp + ' kWp (' + d.paineis + ' placas, ' + fmt(d.total) + '). ';
+  document.getElementById('btnAceite').href = 'https://wa.me/' + FONE_EMPRESA + '?text=' + encodeURIComponent(base + 'TENHO INTERESSE em fechar. Podemos conversar?');
+  document.getElementById('btnRecusa').href = 'https://wa.me/' + FONE_EMPRESA + '?text=' + encodeURIComponent(base + 'Agradeço, mas no momento NÃO tenho interesse.');
+}
+(function(){
+  var p = new URLSearchParams(location.search).get('p');
+  if (p) { window.addEventListener('load', function(){ modoCliente(p); }); }
+})();
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() { navigator.serviceWorker.register('sw.js').catch(function(){}); });
 }
