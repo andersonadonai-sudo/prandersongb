@@ -61,6 +61,17 @@ header img.logo{width:110px;height:auto;display:block;margin:0 auto 4px}
   #proposta .titulo-prop{text-align:center;font-weight:800;font-size:14.5px;color:#14273f;margin:10px 0 8px}
   #proposta .validade{text-align:center;font-weight:800;color:#14273f;margin-top:16px;font-size:13.5px}
   #proposta .rodape-prop{text-align:center;font-size:12.5px;color:#555;margin-top:6px}
+.hist .h-top{display:flex;justify-content:space-between;align-items:center;font-size:16px}
+  .badge{font-size:11px;font-weight:800;padding:3px 8px;border-radius:20px;letter-spacing:.04em}
+  .badge.bg{background:#1d7a3a;color:#d9ffe4}
+  .badge.bp{background:#7a1d1d;color:#ffd9d9}
+  .badge.ba{background:#6b5a1d;color:#ffedb5}
+  .hist .h-info{font-size:13px;color:#9fb3c8;margin-top:3px}
+  .hist .h-valor{font-size:17px;font-weight:700;color:#ffc61a;margin-top:6px}
+  .hist .h-valor small{color:#9fb3c8;font-weight:400;font-size:12.5px}
+  .hist .h-acoes{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .hist .h-acoes button{flex:1;padding:9px 4px;font-size:12.5px;font-weight:700;border-radius:8px;border:1px solid #2c4a6b;background:#14273f;color:#c7d5e4;cursor:pointer;min-width:60px}
+  @media print { body.so-rel header, body.so-rel .tabs, body.so-rel #telaSim, body.so-rel #telaProp, body.so-rel footer, body.so-rel #filtrosCard { display:none !important; } body.so-rel .card { background:#ffffff !important; color:#14273f !important; border-color:#cccccc !important; } body.so-rel .hist .h-info { color:#555555 !important; } body.so-rel .hist .h-valor { color:#14273f !important; } body.so-rel .linha { border-bottom-color:#dddddd !important; } }
 </style>
 </head>
 <body>
@@ -74,6 +85,7 @@ header img.logo{width:110px;height:auto;display:block;margin:0 auto 4px}
   <div class="tabs noprint">
     <button id="tabSim" class="on" onclick="aba('sim')">Simulação</button>
     <button id="tabProp" onclick="aba('prop')">Proposta p/ cliente</button>
+    <button id="tabHist" onclick="aba('hist')">Histórico</button>
   </div>
 
   <div id="telaSim">
@@ -178,6 +190,7 @@ header img.logo{width:110px;height:auto;display:block;margin:0 auto 4px}
       <div class="linha"><span>Taxa da concessionária</span><span id="dTaxa">—</span></div>
       <div class="linha"><span>Extras / acréscimo / desconto</span><span id="dExtras">—</span></div>
     </div>
+    <button class="btn btn-print noprint" id="btnSalvar1" onclick="salvarOrcamento()">Salvar no histórico</button>
   </div>
 
   <div id="telaProp" style="display:none">
@@ -220,8 +233,46 @@ header img.logo{width:110px;height:auto;display:block;margin:0 auto 4px}
       <p class="rodape-prop">Contato: Wilson Veloso — (33) 99102-0455 · mantenasolar@hotmail.com<br>Mantena/MG, <span id="pData2">—</span></p>
       <p class="nota">Proposta estimada a partir do consumo informado. Valores e condições finais confirmados após visita técnica e cotação do kit.</p>
     </div>
+    <button class="btn btn-print noprint" id="btnSalvar2" onclick="salvarOrcamento()">Salvar no histórico</button>
     <a class="btn btn-zap noprint" id="btnZap" href="#" target="_blank">Enviar proposta no WhatsApp</a>
     <button class="btn btn-print noprint" onclick="window.print()">Imprimir / salvar PDF</button>
+  </div>
+
+  <div id="telaHist" style="display:none">
+    <div class="card" id="filtrosCard">
+      <h2>Banco de clientes — filtros</h2>
+      <label>Buscar por nome</label>
+      <input id="fBusca" type="text" placeholder="Ex.: José" oninput="renderHist()">
+      <div class="row">
+        <div><label>Status</label>
+          <select id="fStatus" onchange="renderHist()">
+            <option value="">Todos</option><option value="aberto">Em aberto</option><option value="ganho">Ganho (fechado)</option><option value="perdido">Perdido</option>
+          </select></div>
+        <div><label>Potência da usina</label>
+          <select id="fPot" onchange="renderHist()">
+            <option value="">Todas</option><option value="0-5">Até 5 kWp</option><option value="5-10">5 a 10 kWp</option><option value="10-20">10 a 20 kWp</option><option value="20-9999">Acima de 20 kWp</option>
+          </select></div>
+      </div>
+      <div class="row">
+        <div><label>Mês</label><select id="fMes" onchange="renderHist()"><option value="">Todos</option></select></div>
+        <div><label>Ano</label><select id="fAno" onchange="renderHist()"><option value="">Todos</option></select></div>
+      </div>
+    </div>
+
+    <div class="card resumo" id="relCard">
+      <h2>Relatório (do filtro atual)</h2>
+      <div class="linha"><span>Orçamentos</span><span id="relQtd">—</span></div>
+      <div class="linha"><span>Negócios ganhos (usinas fechadas)</span><span id="relGanhos">—</span></div>
+      <div class="linha"><span>Potência total</span><span id="relPot">—</span></div>
+      <div class="linha"><span>Placas total</span><span id="relPlacas">—</span></div>
+      <div class="linha"><span>Valor total orçado</span><span id="relValor">—</span></div>
+      <div class="linha"><span>Valor ganho (fechado)</span><span id="relValorGanho">—</span></div>
+      <div class="linha"><span>Conversão (ganhos ÷ orçamentos)</span><span id="relConv">—</span></div>
+      <button class="btn btn-zap noprint" onclick="enviarRelatorio()">Enviar relatório no WhatsApp</button>
+      <button class="btn btn-print noprint" onclick="imprimirRelatorio()">Imprimir relatório</button>
+    </div>
+
+    <div id="listaHist"></div>
   </div>
 
   <footer class="noprint">Preço do kit estimado pela tabela Fotus levantada em 29/12/2026 (painéis 620W).<br>A cotação exata, item a item, é confirmada na Fotus no fechamento.<br><br>📱 <b>Para usar como aplicativo (funciona sem internet):</b> abra esta página uma vez com internet, toque em compartilhar/menu do navegador e em <b>"Adicionar à Tela de Início"</b>. Depois é só abrir pelo ícone — os cálculos funcionam offline.</footer>
@@ -343,10 +394,113 @@ function calcular() {
 function aba(q) {
   document.getElementById('telaSim').style.display = q === 'sim' ? 'block' : 'none';
   document.getElementById('telaProp').style.display = q === 'prop' ? 'block' : 'none';
+  document.getElementById('telaHist').style.display = q === 'hist' ? 'block' : 'none';
   document.getElementById('tabSim').className = q === 'sim' ? 'on' : '';
   document.getElementById('tabProp').className = q === 'prop' ? 'on' : '';
+  document.getElementById('tabHist').className = q === 'hist' ? 'on' : '';
   if (q === 'prop') calcular();
+  if (q === 'hist') renderHist();
 }
+
+// ---------- Histórico / banco de clientes (salvo no aparelho, funciona offline) ----------
+var HIST_KEY = 'mantena_orcamentos_v1';
+function lerHist(){ try { return JSON.parse(localStorage.getItem(HIST_KEY)) || []; } catch(e){ return []; } }
+function gravarHist(l){ try { localStorage.setItem(HIST_KEY, JSON.stringify(l)); } catch(e){} }
+function salvarOrcamento(){
+  var R = calcular(); if (!R) { alert('Informe o consumo para salvar o orçamento.'); return; }
+  var g = function(id){ return document.getElementById(id).value; };
+  var selE = document.getElementById('estrutura');
+  var rec = { id: Date.now(), ts: Date.now(),
+    nome: g('nome') || 'Sem nome', consumo: R.consumo, tarifa: R.tarifa, fase: g('fase'), uf: g('uf'),
+    estruturaVal: g('estrutura'), estruturaTxt: selE.options[selE.selectedIndex].text,
+    qtdGalv: g('qtdGalv'), taxaExtra: g('taxaExtra'), ajudante: g('ajudante'), acrescimo: g('acrescimo'), desconto: g('desconto'),
+    paineis: R.paineis, potInst: R.potInst, geracao: R.geracao, economia: R.economia, payback: R.payback,
+    total: R.total, avista: R.avista, status: 'aberto' };
+  var l = lerHist(); l.unshift(rec); gravarHist(l);
+  ['btnSalvar1','btnSalvar2'].forEach(function(id){ var b = document.getElementById(id); if (b){ var t = b.textContent; b.textContent = 'Salvo no histórico ✓'; setTimeout(function(){ b.textContent = t; }, 1800); } });
+}
+function filtrarHist(){
+  var busca = (document.getElementById('fBusca').value || '').toLowerCase();
+  var st = document.getElementById('fStatus').value;
+  var pot = document.getElementById('fPot').value;
+  var mes = document.getElementById('fMes').value;
+  var ano = document.getElementById('fAno').value;
+  return lerHist().filter(function(r){
+    if (busca && r.nome.toLowerCase().indexOf(busca) < 0) return false;
+    if (st && r.status !== st) return false;
+    if (pot){ var p = pot.split('-'); if (r.potInst < parseFloat(p[0]) || r.potInst >= parseFloat(p[1])) return false; }
+    var d = new Date(r.ts);
+    if (mes !== '' && d.getMonth() !== parseInt(mes, 10)) return false;
+    if (ano !== '' && d.getFullYear() !== parseInt(ano, 10)) return false;
+    return true;
+  });
+}
+function povoarFiltros(){
+  var meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  var fm = document.getElementById('fMes');
+  if (fm.options.length <= 1){ meses.forEach(function(m, i){ var o = document.createElement('option'); o.value = i; o.textContent = m; fm.appendChild(o); }); }
+  var anos = {}; lerHist().forEach(function(r){ anos[new Date(r.ts).getFullYear()] = 1; });
+  anos[new Date().getFullYear()] = 1;
+  var fa = document.getElementById('fAno'); var atual = fa.value;
+  fa.innerHTML = '<option value="">Todos</option>';
+  Object.keys(anos).sort().reverse().forEach(function(a){ var o = document.createElement('option'); o.value = a; o.textContent = a; fa.appendChild(o); });
+  fa.value = atual;
+}
+function renderHist(){
+  povoarFiltros();
+  var l = filtrarHist();
+  var ganhos = l.filter(function(r){ return r.status === 'ganho'; });
+  var soma = function(arr, f){ return arr.reduce(function(s, r){ return s + f(r); }, 0); };
+  document.getElementById('relQtd').textContent = l.length;
+  document.getElementById('relGanhos').textContent = ganhos.length;
+  document.getElementById('relPot').textContent = soma(l, function(r){ return r.potInst; }).toFixed(2).replace('.', ',') + ' kWp';
+  document.getElementById('relPlacas').textContent = soma(l, function(r){ return r.paineis; }) + ' placas';
+  document.getElementById('relValor').textContent = fmt(soma(l, function(r){ return r.total; }));
+  document.getElementById('relValorGanho').textContent = fmt(soma(ganhos, function(r){ return r.total; }));
+  document.getElementById('relConv').textContent = l.length ? Math.round(ganhos.length / l.length * 100) + '%' : '—';
+  var box = document.getElementById('listaHist');
+  if (!l.length){ box.innerHTML = '<div class="card"><p style="color:#9fb3c8">Nenhum orçamento encontrado. Faça uma simulação e toque em "Salvar no histórico".</p></div>'; return; }
+  box.innerHTML = l.map(function(r){
+    var d = new Date(r.ts).toLocaleDateString('pt-BR');
+    var badge = r.status === 'ganho' ? '<span class="badge bg">GANHO</span>' : (r.status === 'perdido' ? '<span class="badge bp">PERDIDO</span>' : '<span class="badge ba">ABERTO</span>');
+    return '<div class="card hist">' +
+      '<div class="h-top"><b>' + r.nome + '</b>' + badge + '</div>' +
+      '<div class="h-info">' + d + ' · ' + r.paineis + ' placas · ' + r.potInst.toFixed(2).replace('.', ',') + ' kWp · ' + Math.round(r.geracao) + ' kWh/mês</div>' +
+      '<div class="h-info">' + r.estruturaTxt + '</div>' +
+      '<div class="h-valor">' + fmt(r.total) + ' <small>(à vista ' + fmt(r.avista) + ')</small></div>' +
+      '<div class="h-acoes noprint">' +
+        '<button onclick="mudarStatus(' + r.id + ',\'aberto\')">Aberto</button>' +
+        '<button onclick="mudarStatus(' + r.id + ',\'ganho\')">Ganho</button>' +
+        '<button onclick="mudarStatus(' + r.id + ',\'perdido\')">Perdido</button>' +
+        '<button onclick="abrirOrc(' + r.id + ')">Abrir</button>' +
+        '<button onclick="excluirOrc(' + r.id + ')">Excluir</button>' +
+      '</div></div>';
+  }).join('');
+}
+function mudarStatus(id, st){ var l = lerHist(); l.forEach(function(r){ if (r.id === id) r.status = st; }); gravarHist(l); renderHist(); }
+function excluirOrc(id){ if (!confirm('Excluir este orçamento do histórico?')) return; gravarHist(lerHist().filter(function(r){ return r.id !== id; })); renderHist(); }
+function abrirOrc(id){
+  var r = lerHist().filter(function(x){ return x.id === id; })[0]; if (!r) return;
+  var s = function(k, v){ document.getElementById(k).value = v; };
+  s('nome', r.nome === 'Sem nome' ? '' : r.nome); s('consumo', r.consumo); s('tarifa', r.tarifa); s('fase', r.fase); s('uf', r.uf);
+  s('estrutura', r.estruturaVal); s('qtdGalv', r.qtdGalv || ''); s('taxaExtra', r.taxaExtra || ''); s('ajudante', r.ajudante || ''); s('acrescimo', r.acrescimo || ''); s('desconto', r.desconto || '');
+  calcular(); aba('sim');
+}
+function enviarRelatorio(){
+  var l = filtrarHist();
+  var ganhos = l.filter(function(r){ return r.status === 'ganho'; });
+  var soma = function(arr, f){ return arr.reduce(function(s, r){ return s + f(r); }, 0); };
+  var fm = document.getElementById('fMes'); var fa = document.getElementById('fAno');
+  var periodo = (fm.value !== '' ? fm.options[fm.selectedIndex].text : 'Todos os meses') + ' / ' + (fa.value !== '' ? fa.value : 'todos os anos');
+  var txt = 'Relatório Mantena Solar — ' + periodo + '\n' +
+    'Orçamentos: ' + l.length + '\n' +
+    'Negócios ganhos: ' + ganhos.length + ' (' + (l.length ? Math.round(ganhos.length / l.length * 100) : 0) + '% de conversão)\n' +
+    'Potência total: ' + soma(l, function(r){ return r.potInst; }).toFixed(2).replace('.', ',') + ' kWp · Placas: ' + soma(l, function(r){ return r.paineis; }) + '\n' +
+    'Valor orçado: ' + fmt(soma(l, function(r){ return r.total; })) + '\n' +
+    'Valor ganho: ' + fmt(soma(ganhos, function(r){ return r.total; }));
+  window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+}
+function imprimirRelatorio(){ document.body.classList.add('so-rel'); window.print(); setTimeout(function(){ document.body.classList.remove('so-rel'); }, 500); }
 ['nome','consumo','tarifa','fase','uf','estrutura','qtdGalv','taxaExtra','ajudante','acrescimo','desconto'].forEach(function(id){
   document.getElementById(id).addEventListener('input', calcular);
   document.getElementById(id).addEventListener('change', calcular);
