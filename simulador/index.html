@@ -177,7 +177,11 @@ body.cliente header, body.cliente .tabs, body.cliente #telaSim, body.cliente #te
       </div>
       <div class="row">
         <div><label>Margem de segurança no kit (R$)</label><input id="margemKit" type="number" inputmode="decimal" value="400"></div>
-        <div></div>
+        <div><label>Margem da empresa (%)</label><input id="margemEmp" type="number" inputmode="decimal" value="50"></div>
+      </div>
+      <div class="row">
+        <div><label>Imposto (%) — digite 0 p/ tirar</label><input id="impostoPct" type="number" inputmode="decimal" value="10"></div>
+        <div><label>Projeto elétrico — adicional (R$)</label><input id="projetoExtra" type="number" inputmode="decimal" value="1500"></div>
       </div>
     </div>
 
@@ -198,10 +202,10 @@ body.cliente header, body.cliente .tabs, body.cliente #telaSim, body.cliente #te
       <h2>Como o valor foi montado (interno)</h2>
       <div class="linha"><span>Kit Fotus (estimado pela tabela)</span><span id="dKit">—</span></div>
       <div class="linha"><span>Ajuste de estrutura</span><span id="dEstrutura">—</span></div>
-      <div class="linha"><span>Usina (kit × 1,50 + 10% impostos)</span><span id="dUsina">—</span></div>
-      <div class="linha"><span>↳ imposto incluído nesse valor (10%)</span><span id="dImposto">—</span></div>
+      <div class="linha"><span id="dUsinaLbl">Usina (kit × 1,50 + 10% impostos)</span><span id="dUsina">—</span></div>
+      <div class="linha"><span id="dImpostoLbl">↳ imposto incluído nesse valor (10%)</span><span id="dImposto">—</span></div>
       <div class="linha"><span>Total SEM o imposto (ref. p/ promoção)</span><span id="dSemImposto">—</span></div>
-      <div class="linha"><span>Projeto elétrico (tabela + R$ 1.500)</span><span id="dProjeto">—</span></div>
+      <div class="linha"><span id="dProjetoLbl">Projeto elétrico (tabela + R$ 1.500)</span><span id="dProjeto">—</span></div>
       <div class="linha"><span>Taxa da concessionária</span><span id="dTaxa">—</span></div>
       <div class="linha"><span>Extras / acréscimo / desconto</span><span id="dExtras">—</span></div>
     </div>
@@ -407,8 +411,13 @@ function calcular() {
   }
   else { ajuste = parseFloat(estrutura) * paineis; }
 
-  var usina = (kit + ajuste) * 1.50 * 1.10;
-  var projeto = projetoBase(potCalc) + 1500;
+  var margemEmp = document.getElementById('margemEmp').value === '' ? 50 : num('margemEmp');
+  var impostoPct = document.getElementById('impostoPct').value === '' ? 10 : num('impostoPct');
+  var projetoExtra = document.getElementById('projetoExtra').value === '' ? 1500 : num('projetoExtra');
+  var fatorMargem = 1 + margemEmp / 100;
+  var usina = (kit + ajuste) * fatorMargem * (1 + impostoPct / 100);
+  var impostoValor = (kit + ajuste) * fatorMargem * (impostoPct / 100);
+  var projeto = projetoBase(potCalc) + projetoExtra;
   var taxa = uf === 'MG' ? 100 : 200;
   var extras = num('taxaExtra') + num('ajudante') + num('acrescimo') - num('desconto');
   var total = usina + projeto + taxa + extras;
@@ -435,8 +444,11 @@ function calcular() {
   document.getElementById('dKit').textContent = fmt(kitTabela) + ' + margem ' + fmt(margemKit);
   document.getElementById('dEstrutura').textContent = fmt(ajuste) + ' (' + ajusteTxt + ')';
   document.getElementById('dUsina').textContent = fmt(usina);
-  document.getElementById('dImposto').textContent = fmt((kit + ajuste) * 1.50 * 0.10);
-  document.getElementById('dSemImposto').textContent = fmt(total - (kit + ajuste) * 1.50 * 0.10);
+  document.getElementById('dUsinaLbl').textContent = 'Usina (kit × ' + fatorMargem.toFixed(2).replace('.', ',') + ' + ' + String(impostoPct).replace('.', ',') + '% impostos)';
+  document.getElementById('dImpostoLbl').textContent = '↳ imposto incluído nesse valor (' + String(impostoPct).replace('.', ',') + '%)';
+  document.getElementById('dProjetoLbl').textContent = 'Projeto elétrico (tabela + ' + fmt(projetoExtra) + ')';
+  document.getElementById('dImposto').textContent = fmt(impostoValor);
+  document.getElementById('dSemImposto').textContent = fmt(total - impostoValor);
   document.getElementById('dProjeto').textContent = fmt(projeto);
   document.getElementById('dTaxa').textContent = fmt(taxa);
   document.getElementById('dExtras').textContent = fmt(extras);
@@ -493,7 +505,7 @@ function salvarOrcamento(){
   var rec = { id: Date.now(), ts: Date.now(),
     nome: g('nome') || 'Sem nome', consumo: R.consumo, tarifa: R.tarifa, fase: g('fase'), uf: g('uf'),
     estruturaVal: g('estrutura'), estruturaTxt: selE.options[selE.selectedIndex].text,
-    qtdGalv: g('qtdGalv'), margemKit: g('margemKit'), taxaExtra: g('taxaExtra'), ajudante: g('ajudante'), acrescimo: g('acrescimo'), desconto: g('desconto'),
+    qtdGalv: g('qtdGalv'), margemKit: g('margemKit'), margemEmp: g('margemEmp'), impostoPct: g('impostoPct'), projetoExtra: g('projetoExtra'), taxaExtra: g('taxaExtra'), ajudante: g('ajudante'), acrescimo: g('acrescimo'), desconto: g('desconto'),
     paineis: R.paineis, potInst: R.potInst, geracao: R.geracao, economia: R.economia, payback: R.payback,
     total: R.total, avista: R.avista, status: 'aberto' };
   var l = lerHist(); l.unshift(rec); gravarHist(l);
@@ -578,7 +590,7 @@ function abrirOrc(id){
   var r = lerHist().filter(function(x){ return x.id === id; })[0]; if (!r) return;
   var s = function(k, v){ document.getElementById(k).value = v; };
   s('nome', r.nome === 'Sem nome' ? '' : r.nome); s('consumo', r.consumo); s('tarifa', r.tarifa); s('fase', r.fase); s('uf', r.uf);
-  s('estrutura', r.estruturaVal); s('qtdGalv', r.qtdGalv || ''); s('taxaExtra', r.taxaExtra || ''); s('ajudante', r.ajudante || ''); s('acrescimo', r.acrescimo || ''); s('desconto', r.desconto || ''); s('margemKit', r.margemKit || '400');
+  s('estrutura', r.estruturaVal); s('qtdGalv', r.qtdGalv || ''); s('taxaExtra', r.taxaExtra || ''); s('ajudante', r.ajudante || ''); s('acrescimo', r.acrescimo || ''); s('desconto', r.desconto || ''); s('margemKit', r.margemKit || '400'); s('margemEmp', r.margemEmp || '50'); s('impostoPct', r.impostoPct || '10'); s('projetoExtra', r.projetoExtra || '1500');
   calcular(); aba('sim');
 }
 function enviarRelatorio(){
@@ -597,7 +609,7 @@ function enviarRelatorio(){
   window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
 }
 function imprimirRelatorio(){ document.body.classList.add('so-rel'); window.print(); setTimeout(function(){ document.body.classList.remove('so-rel'); }, 500); }
-['nome','consumo','tarifa','fase','uf','estrutura','qtdGalv','taxaExtra','ajudante','acrescimo','desconto','margemKit'].forEach(function(id){
+['nome','consumo','tarifa','fase','uf','estrutura','qtdGalv','taxaExtra','ajudante','acrescimo','desconto','margemKit','margemEmp','impostoPct','projetoExtra'].forEach(function(id){
   document.getElementById(id).addEventListener('input', calcular);
   document.getElementById(id).addEventListener('change', calcular);
 });
